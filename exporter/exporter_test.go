@@ -56,7 +56,7 @@ func traces(specs ...spanSpec) ptrace.Traces {
 }
 
 func enrolled(identity string) map[string]string {
-	return map[string]string{attrFlagKey: "price_cache", attrVariant: "cache", attrContextID: identity}
+	return map[string]string{attrFlagKey: "price_cache", attrVariant: "cache", attrContextID: identity, attrExperimentID: "1"}
 }
 
 func eventNames(events []event) []string {
@@ -71,7 +71,9 @@ func TestBuildEvents(t *testing.T) {
 	withError := enrolled("user-3")
 	withError[attrErrorType] = "GENERAL"
 	otherFlag := map[string]string{attrFlagKey: "other", attrVariant: "on", attrContextID: "user-4"}
-	noVariant := map[string]string{attrFlagKey: "price_cache", attrContextID: "user-5"}
+	noVariant := map[string]string{attrFlagKey: "price_cache", attrContextID: "user-5", attrExperimentID: "1"}
+	notInExperiment := enrolled("user-8")
+	delete(notInExperiment, attrExperimentID)
 
 	events := buildEvents(traces(
 		spanSpec{kind: ptrace.SpanKindServer, duration: 40 * time.Millisecond, evaluation: enrolled("user-1")},
@@ -82,16 +84,32 @@ func TestBuildEvents(t *testing.T) {
 		spanSpec{kind: ptrace.SpanKindClient, duration: 10 * time.Millisecond, evaluation: enrolled("user-6")},
 		spanSpec{kind: ptrace.SpanKindServer, duration: 10 * time.Millisecond},
 		spanSpec{kind: ptrace.SpanKindServer, duration: 10 * time.Millisecond, httpStatus: 503, evaluation: enrolled("user-7")},
+		spanSpec{kind: ptrace.SpanKindServer, duration: 10 * time.Millisecond, evaluation: notInExperiment},
 	), "price_cache", 300*time.Millisecond)
 
 	assert.Equal(t, []string{
-		"request_latency_ms:user-1",
-		"request_latency_ms:user-2", "request_error:user-2", "slow_request:user-2",
-		"request_latency_ms:user-7", "request_error:user-7",
+		"$flag_exposure:user-1", "request_latency_ms:user-1",
+		"$flag_exposure:user-2", "request_latency_ms:user-2", "request_error:user-2", "slow_request:user-2",
+		"$flag_exposure:user-7", "request_latency_ms:user-7", "request_error:user-7",
 	}, eventNames(events))
-	require.NotNil(t, events[0].Value)
-	assert.InDelta(t, 40.0, *events[0].Value, 0.001)
-	assert.Equal(t, time.Date(2026, 11, 26, 12, 0, 0, 40e6, time.UTC).UnixMilli(), events[0].Timestamp)
+	assert.Equal(t, event{
+		Event: EventExposure, FeatureName: "price_cache", Identifier: "user-1",
+		Timestamp: time.Date(2026, 11, 26, 12, 0, 0, 40e6, time.UTC).UnixMilli(),
+		Value:     "cache", Metadata: map[string]string{"experiment_id": "1"},
+	}, events[0])
+	latency, ok := events[1].Value.(*float64)
+	require.True(t, ok)
+	assert.InDelta(t, 40.0, *latency, 0.001)
+}
+
+func TestBuildEventsSendsOneExposurePerIdentityAtItsFirstRequest(t *testing.T) {
+	events := buildEvents(traces(
+		spanSpec{kind: ptrace.SpanKindServer, duration: 50 * time.Millisecond, evaluation: enrolled("user-1")},
+		spanSpec{kind: ptrace.SpanKindServer, duration: 20 * time.Millisecond, evaluation: enrolled("user-1")},
+	), "price_cache", 300*time.Millisecond)
+
+	assert.Equal(t, []string{"$flag_exposure:user-1", "request_latency_ms:user-1", "request_latency_ms:user-1"}, eventNames(events))
+	assert.Equal(t, time.Date(2026, 11, 26, 12, 0, 0, 20e6, time.UTC).UnixMilli(), events[0].Timestamp)
 }
 
 func TestBuildEventsSkipsUnsetEndTimestamp(t *testing.T) {
@@ -154,7 +172,7 @@ func TestPostsEventsWithEnvironmentKey(t *testing.T) {
 	require.NoError(t, consume(traces(spanSpec{kind: ptrace.SpanKindServer, duration: time.Millisecond, evaluation: enrolled("user-1")})))
 	mu.Lock()
 	defer mu.Unlock()
-	assert.Equal(t, []string{"request_latency_ms:user-1"}, eventNames(got.Events))
+	assert.Equal(t, []string{"$flag_exposure:user-1", "request_latency_ms:user-1"}, eventNames(got.Events))
 }
 
 func TestStatusMapping(t *testing.T) {
