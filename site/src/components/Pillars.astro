@@ -1,0 +1,63 @@
+<section class="pillars light block" id="pillars">
+  <p class="eyebrow">How it works</p>
+  <h2 class="title">Three parts. Your service only talks OpenFeature and OpenTelemetry.</h2>
+  <div class="grid">
+    <article>
+      <span class="n">01</span>
+      <h3>Split</h3>
+      <p>Your service asks OpenFeature which code each user gets. Flagsmith keeps half the users on the new code, and every request records which half it was.</p>
+      <div class="panel snip">
+        <p class="cap">Span event on every request</p>
+        <dl>
+          <dt>feature_flag.key</dt><dd>price_cache</dd>
+          <dt>feature_flag.result.variant</dt><dd class="lilac-ink">cache</dd>
+          <dt>feature_flag.context.id</dt><dd>user-0042</dd>
+          <dt>experiment.id</dt><dd>1</dd>
+        </dl>
+      </div>
+    </article>
+    <article>
+      <span class="n">02</span>
+      <h3>Measure</h3>
+      <p>A Spanlift exporter in the OpenTelemetry Collector turns each traced request into latency and error events for that user, and posts them to Flagsmith.</p>
+      <div class="panel snip">
+        <p class="cap">POST /api/v1/events/</p>
+        <pre>{`{ "event": "request_latency_ms",
+  "identifier": "user-0042",
+  "value": 11.4 }`}</pre>
+      </div>
+    </article>
+    <article>
+      <span class="n orange">03</span>
+      <h3>Guard</h3>
+      <p>When Flagsmith is sure errors rose, Spanlift pauses the experiment and moves everyone back. Rolling out to everyone always waits for a person.</p>
+      <div class="panel snip">
+        <p class="cap">Two calls to Flagsmith</p>
+        <pre>{`POST  /experiments/1/pause/
+PATCH /experiments/1/rollout/
+      { "rollout_percentage": 0 }`}</pre>
+      </div>
+    </article>
+  </div>
+</section>
+
+<style>
+.grid { margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+article { display: flex; flex-direction: column; }
+.n { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.n.orange { color: var(--orange); }
+h3 { margin-top: 10px; font-size: 24px; letter-spacing: -0.02em; font-weight: 750; }
+article > p { margin-top: 10px; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+.snip { margin-top: auto; padding: 16px 18px; transform: translateY(0); }
+article > p { margin-bottom: 20px; }
+.cap { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-family: var(--mono); font-size: 12px; }
+dt { color: var(--muted); }
+dd { text-align: right; }
+pre { font-family: var(--mono); font-size: 12px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+.lilac-ink { color: color-mix(in oklab, var(--lilac) 70%, var(--ink)); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>

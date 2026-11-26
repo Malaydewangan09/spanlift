@@ -1,0 +1,29 @@
+<section class="setup block" id="setup">
+  <p class="eyebrow">Run it yourself <span class="wip">work in progress</span></p>
+  <h2 class="title">Three steps, one laptop.</h2>
+  <ol class="steps">
+    <li><span class="dot">1</span><b>Clone</b><code>git clone github.com/Malaydewangan09/spanlift</code></li>
+    <li><span class="dot">2</span><b>Start the stack</b><p>Flagsmith, the Collector and a demo price service.</p><code>docker compose up</code></li>
+    <li><span class="dot">3</span><b>Seed and send traffic</b><p>Creates the experiment, then runs the load script.</p><code>python3 scripts/seed.py</code></li>
+  </ol>
+  <p class="note">The one-command start lands with the guardrail run.</p>
+</section>
+
+<style>
+/* dark, horizontal: a path you walk left to right */
+.setup { background: var(--night); color: var(--white); --fg: var(--white); --bg: var(--night); --muted: color-mix(in oklab, var(--white) 58%, var(--night)); }
+.wip { margin-left: 10px; padding: 3px 7px; background: var(--orange); color: var(--ink); }
+.steps { margin-top: 56px; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; position: relative; }
+.steps::before { content: ""; position: absolute; left: 18px; right: 18px; top: 18px; border-top: 1px dashed color-mix(in oklab, var(--white) 25%, transparent); }
+.steps li { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--lilac); color: var(--ink); font-weight: 800; font-size: 15px; position: relative; }
+.steps b { margin-top: 20px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.steps p { margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.steps code { margin-top: 16px; font-family: var(--mono); font-size: 12.5px; padding: 10px 12px; border-radius: 8px; background: color-mix(in oklab, var(--white) 7%, transparent); border: 1px solid color-mix(in oklab, var(--white) 12%, transparent); white-space: nowrap; overflow-x: auto; max-width: 100%; }
+.note { margin-top: 36px; font-size: 14px; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .steps::before { left: 18px; right: auto; top: 18px; bottom: 18px; border-top: 0; border-left: 1px dashed color-mix(in oklab, var(--white) 25%, transparent); }
+}
+</style>

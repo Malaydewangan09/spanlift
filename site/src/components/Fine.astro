@@ -1,0 +1,28 @@
+<section class="fine soft block">
+  <div class="head">
+    <p class="eyebrow">Limits</p>
+    <h2 class="title">What it does not do, said up front.</h2>
+  </div>
+  <dl class="limits">
+    <div><dt>Metrics</dt><dd>Flagsmith has no percentiles, so Spanlift uses averages and a slow request count.</dd></div>
+    <div><dt>Statistics</dt><dd>The pause is a threshold with a minimum sample, not a sequential test.</dd></div>
+    <div><dt>Demo</dt><dd>The demo fails 0.5% of requests on purpose, in both groups.</dd></div>
+    <div><dt>Cost</dt><dd>LaunchDarkly sells this on Enterprise. Here it is self-hosted and $0.</dd></div>
+  </dl>
+</section>
+
+<style>
+/* two columns: the title holds still, the limits sit in a 2x2 */
+.fine { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 56px; align-items: start; }
+.head { position: sticky; top: 100px; }
+.limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.limits div { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+dt { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; background: var(--surface); color: var(--muted); }
+dd { margin-top: 14px; font-size: 17px; line-height: 1.45; font-weight: 550; }
+
+@media (max-width: 900px) {
+  .fine { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .head { position: static; }
+  .limits { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
