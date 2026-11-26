@@ -21,7 +21,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn/ctxwatch"
 	"github.com/jackc/pgx/v5/pgxpool"
 	otelhook "github.com/open-feature/go-sdk-contrib/hooks/open-telemetry/pkg"
-	flagsmithprovider "github.com/open-feature/go-sdk-contrib/providers/flagsmith/pkg"
 	"github.com/open-feature/go-sdk/openfeature"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
@@ -110,7 +109,7 @@ func run() error {
 		flagsmith.WithLocalEvaluation(ctx),
 		flagsmith.WithEnvironmentRefreshInterval(flagsRefreshInterval))
 	defer shutdown("flagsmith client", func(ctx context.Context) error { fs.Close(ctx); return nil })
-	if err := openfeature.SetProviderAndWait(flagsmithprovider.NewProvider(fs)); err != nil {
+	if err := openfeature.SetProviderAndWait(experimentProvider{lookup: flagsmithLookup(fs)}); err != nil {
 		return fmt.Errorf("set openfeature provider: %w", err)
 	}
 	openfeature.AddHooks(otelhook.NewTracesHook(otelhook.WithTracesAttributeSetter(experimentID)))
