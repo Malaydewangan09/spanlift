@@ -1,0 +1,34 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--display); font-variation-settings: "wdth" 100;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+::selection { background: var(--lilac); color: var(--ink); }
+a { color: inherit; }
+
+main { position: relative; z-index: 1; }
+section { position: relative; padding-inline: max(var(--gutter), calc((100% - 1200px) / 2)); }
+
+/* sections that own their background, so each one reads as its own block */
+.light, .soft { color: var(--fg); --fg: var(--ink); --muted: color-mix(in oklab, var(--ink) 60%, var(--bg)); --hair: var(--line); }
+.light { --bg: var(--white); background: var(--white); }
+.soft { --bg: var(--surface); background: var(--surface); border-block: 1px solid var(--line); }
+.block { padding-block: clamp(80px, 12vh, 140px); }
+
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--lilac-ink, var(--muted)); }
+.title { margin-top: 14px; max-width: 18em; font-size: clamp(30px, 3.4vw, 48px); line-height: 1.04; letter-spacing: -0.03em; font-weight: 750; font-variation-settings: "wdth" 90; }
+.lead { margin-top: 14px; max-width: 36em; font-size: 17px; line-height: 1.55; color: var(--muted); }
+.panel { background: var(--white); border: 1px solid var(--line); border-radius: 12px; }
+.soft .panel { background: var(--white); }
+.light .panel { background: var(--surface); }
+
+.label { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.grey { color: var(--grey); }
+.lilac { color: var(--lilac); }
+.orange { color: var(--orange); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

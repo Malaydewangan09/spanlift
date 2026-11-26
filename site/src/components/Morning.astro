@@ -1,0 +1,67 @@
+---
+import { run } from "../data/run";
+---
+<section class="morning" id="morning">
+  <div class="sticky">
+    <div>
+      <h2 class="poster">In the morning, you decide.</h2>
+      <div class="facts">
+        <p><b class="orange">03:12</b>It paused itself. Errors rose, 96% sure.</p>
+        <p><b class="lilac">{run.run2.varLatency}</b>The fixed cache. No extra errors.</p>
+      </div>
+    </div>
+    <div class="wall">
+      <button class="switch" id="approve" type="button" aria-pressed="false" aria-label="Approve rollout to everyone">
+        <span class="plate"><span class="screw"></span><span class="slot"><span class="toggle"></span></span><span class="screw"></span></span>
+      </button>
+      <p class="switch-label" id="signed">Flip it to roll out to everyone.<br><span>It never ships on its own.</span></p>
+    </div>
+  </div>
+</section>
+
+<style>
+/* act 3: the same switch, now in your hand */
+.morning { height: 230vh; }
+.morning .sticky { position: sticky; top: 0; height: 100svh; padding-top: 84px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5vw; align-content: start; }
+.poster { font-size: clamp(38px, 5vw, 76px); line-height: .96; letter-spacing: -0.04em; font-weight: 850; font-variation-settings: "wdth" 80; }
+.facts { margin-top: 26px; display: grid; gap: 10px; }
+.facts p { font-size: clamp(16px, 1.4vw, 20px); line-height: 1.3; display: flex; align-items: baseline; gap: 12px; }
+.facts b { font-weight: 850; font-variation-settings: "wdth" 70; font-size: clamp(30px, 3vw, 44px); letter-spacing: -0.03em; min-width: 3.4em; }
+.facts .lilac { color: color-mix(in oklab, var(--lilac) 75%, var(--ink)); }
+
+.wall { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 2vh; }
+.switch { background: none; border: 0; padding: 0; cursor: pointer; }
+.plate {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  width: 116px; height: 176px; padding: 12px 0; border-radius: 10px 12px 11px 9px;
+  background: var(--white); border: 2px solid var(--ink);
+  transform: rotate(-1.2deg);
+}
+.screw { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); position: relative; }
+.screw::after { content: ""; position: absolute; left: 1px; right: 1px; top: 2.5px; border-top: 1.5px solid var(--ink); transform: rotate(-30deg); }
+.slot { width: 40px; height: 82px; border: 2px solid var(--ink); border-radius: 6px; position: relative; background: color-mix(in oklab, var(--ink) 8%, var(--white)); }
+.toggle {
+  position: absolute; left: 4px; right: 4px; height: 38px; bottom: 4px; border-radius: 4px;
+  background: var(--grey); border: 2px solid var(--ink);
+  transition: bottom .45s cubic-bezier(.3,1.6,.5,1), background .3s ease;
+}
+.switch:hover .toggle { bottom: 9px; }
+.switch[aria-pressed="true"] .toggle { bottom: 36px; background: var(--lilac); }
+.switch[disabled] { cursor: default; }
+.switch-label { text-align: center; font-weight: 750; font-variation-settings: "wdth" 90; font-size: 18px; line-height: 1.3; max-width: 13em; }
+.switch-label span { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--muted); }
+.switch-label.is-signed { color: var(--fg); }
+
+@media (max-width: 760px) {
+  .morning .sticky { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .wall { flex-direction: row; justify-content: flex-start; padding-top: 0; }
+  .plate { width: 92px; height: 140px; }
+  .slot { height: 64px; width: 34px; }
+  .toggle { height: 28px; }
+  .switch[aria-pressed="true"] .toggle { bottom: 28px; }
+  .switch-label { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle { transition: none; }
+}
+</style>

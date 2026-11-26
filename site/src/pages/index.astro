@@ -1,0 +1,50 @@
+---
+import Base from "../layouts/Base.astro";
+import Bar from "../components/Bar.astro";
+import City from "../components/City.astro";
+import DemoFlag from "../components/DemoFlag.astro";
+import Footer from "../components/Footer.astro";
+import Fine from "../components/Fine.astro";
+import Hero from "../components/Hero.astro";
+import Morning from "../components/Morning.astro";
+import Works from "../components/Works.astro";
+import Film from "../components/Film.astro";
+import Pillars from "../components/Pillars.astro";
+import Setup from "../components/Setup.astro";
+import Night from "../components/Night.astro";
+import Turn from "../components/Turn.astro";
+import Why from "../components/Why.astro";
+import Zero from "../components/Zero.astro";
+---
+<Base
+  title="Spanlift"
+  description="A/B test backend changes on real traffic with self-hosted Flagsmith. If the new code starts hurting users, it stops itself. In the morning, you decide."
+>
+  <City />
+  <Bar />
+  <main id="top">
+    <Hero />
+    <Works />
+    <Film />
+    <Pillars />
+    <Why />
+    <Night />
+    <Morning />
+    <Zero />
+    <Setup />
+    <Fine />
+    <Turn />
+  </main>
+  <Footer />
+  <DemoFlag />
+</Base>
+
+<script>
+  import { startCity } from "../scripts/city";
+  import { startMorning } from "../scripts/morning";
+  import { startScroll } from "../scripts/scroll";
+
+  startCity();
+  startScroll();
+  startMorning();
+</script>

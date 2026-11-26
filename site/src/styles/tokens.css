@@ -1,0 +1,34 @@
+:root {
+  --night: #0c0c0e;
+  --white: #ffffff;
+  --surface: #f5f5f7;
+  --line: #e4e4e8;
+  --ink: #0d0d10;
+  --grey: #a3a3ab;
+  --lilac: #b49cf2;
+  --orange: #f0602b;
+
+  /* skyline canvas only */
+  --ember: #24110b;
+  --building-night: #1b1b1f;
+  --building-day: #e6e6eb;
+  --window-off-night: #26262b;
+  --window-off-day: #d4d4db;
+  --moon: #ececf0;
+  --sun: #ffffff;
+  --lantern: #ffd27a;
+  --chalk: #ececf0;
+  --dawn-1: #241f33;
+  --dawn-2: #9c8cc4;
+  --dawn-3: #eeebf6;
+
+  /* --bg and --fg are rewritten by the scroll script as the night turns to day */
+  --bg: var(--night);
+  --fg: var(--white);
+  --muted: color-mix(in oklab, var(--fg) 58%, var(--bg));
+  --hair: color-mix(in oklab, var(--fg) 22%, var(--bg));
+
+  --display: "Archivo", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 4vw, 56px);
+}

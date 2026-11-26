@@ -1,0 +1,32 @@
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Spanlift home">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><rect class="old" x="1" y="3" width="7" height="12"/><rect class="new" x="8" y="1" width="7" height="12"/></svg>
+    Spanlift
+  </a>
+  <nav>
+    <a href="#pillars">How it works</a>
+    <a href="#night">The night</a>
+    <a href="#setup">Setup</a>
+    <a href="https://github.com/Malaydewangan09/spanlift">GitHub</a>
+  </nav>
+</header>
+
+<style>
+.bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px max(var(--gutter), calc((100% - 1200px) / 2)); color: var(--white);
+  background: color-mix(in oklab, var(--night) 94%, transparent); backdrop-filter: blur(10px);
+  border-bottom: 1px solid color-mix(in oklab, var(--white) 8%, transparent);
+}
+.brand { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
+.brand svg { width: 18px; height: 18px; }
+.brand .old { fill: var(--grey); }
+.brand .new { fill: var(--lilac); }
+.bar nav { display: flex; gap: 22px; }
+.bar nav a { font-family: var(--mono); font-size: 12px; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .bar nav { display: none; }
+}
+</style>

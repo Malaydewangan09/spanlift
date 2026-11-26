@@ -1,0 +1,44 @@
+---
+import { run } from "../data/run";
+---
+<section class="why" id="why">
+  <div class="sticky">
+    <h2 class="insight">The damage hides in the average.</h2>
+    <div class="split-wrap" aria-live="polite">
+      <div class="split-num n-blend"><span>{run.requestErr.blended}</span><small>Errors, everyone</small></div>
+      <div class="split-num n-old"><span>{run.requestErr.ctrl}</span><small>Old code</small></div>
+      <div class="split-num n-new"><span>{run.requestErr.variant}</span><small>New cache</small></div>
+    </div>
+    <p class="why-line"><b>Spanlift splits it per user.</b></p>
+  </div>
+</section>
+
+<style>
+/* act 1: the average */
+.why { height: 230vh; }
+.why .sticky { position: sticky; top: 0; height: 100svh; display: grid; align-content: center; gap: 26px; }
+.insight { font-size: clamp(26px, 3vw, 42px); line-height: 1; letter-spacing: -0.03em; font-weight: 750; font-variation-settings: "wdth" 92; }
+.split-wrap { position: relative; height: clamp(110px, 15vw, 220px); }
+.split-num {
+  position: absolute; top: 0; left: 0; font-weight: 800; font-variation-settings: "wdth" 64;
+  font-size: clamp(96px, 15vw, 220px); line-height: .82; letter-spacing: -0.045em;
+  transition: transform .9s cubic-bezier(.2,.8,.2,1), opacity .5s ease;
+}
+.split-num small { display: block; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; font-weight: 400; margin-top: 14px; }
+.n-old, .n-new { opacity: 0; }
+.n-old { color: var(--grey); }
+.n-new { color: var(--orange); }
+.why.is-split .n-blend { opacity: 0; transform: translateY(-14px); }
+.why.is-split .n-old { opacity: 1; }
+.why.is-split .n-new { opacity: 1; transform: translateX(min(46vw, 660px)); }
+.why-line { max-width: 36em; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.45; color: var(--muted); }
+.why-line b { color: var(--fg); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .split-num { font-size: 19vw; }
+  .why.is-split .n-new { transform: translateX(47vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .split-num { transition: none; }
+}
+</style>

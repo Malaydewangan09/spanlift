@@ -1,0 +1,39 @@
+<section class="night" id="night">
+  <div class="sticky">
+    <div class="stage">
+      <div>
+        <div class="clock" id="clock">03:02</div>
+        <div class="status label" id="status">Experiment running</div>
+      </div>
+      <div>
+        <p class="beat" id="beat"></p>
+        <div class="legend label">One window, one user. <span class="grey">old</span> / <span class="lilac">new</span> / <span class="orange">error</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+/* act 2: the night */
+.night { height: 720vh; }
+.night .sticky { position: sticky; top: 0; height: 100svh; padding-top: 80px; }
+.stage { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5vw; align-items: start; }
+.clock { font-weight: 850; font-variation-settings: "wdth" 62; font-size: clamp(64px, 8.5vw, 136px); line-height: .8; letter-spacing: -0.04em; transition: color .4s ease; }
+.clock.is-alarm { color: var(--orange); }
+.status { margin-top: 12px; }
+.beat {
+  max-width: 17em; font-size: clamp(22px, 2.2vw, 34px); line-height: 1.04; letter-spacing: -0.025em;
+  font-weight: 720; font-variation-settings: "wdth" 94; min-height: 3.2em;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.beat.is-swapping { opacity: 0; transform: translateY(8px); }
+.legend { margin-top: 18px; line-height: 1.7; }
+
+@media (max-width: 760px) {
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .beat { min-height: 4.2em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beat, .clock { transition: none; }
+}
+</style>

@@ -1,0 +1,53 @@
+<footer class="site-footer">
+  <div class="cols">
+    <div class="brand">
+      <a class="logo" href="#top">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect class="old" x="1" y="3" width="7" height="12"/><rect class="new" x="8" y="1" width="7" height="12"/></svg>
+        Spanlift
+      </a>
+      <p>A/B test backend code on real users, with a guardrail that switches back on its own. For self-hosted Flagsmith.</p>
+    </div>
+    <nav aria-label="Project">
+      <p class="label">Project</p>
+      <a href="https://github.com/Malaydewangan09/spanlift">GitHub</a>
+      <a href="#pillars">How it works</a>
+      <a href="#night">The night</a>
+      <a href="#setup">Setup</a>
+    </nav>
+    <nav aria-label="Built on">
+      <p class="label">Built on</p>
+      <a href="https://github.com/Flagsmith/flagsmith">Flagsmith</a>
+      <a href="https://openfeature.dev">OpenFeature</a>
+      <a href="https://opentelemetry.io">OpenTelemetry</a>
+    </nav>
+  </div>
+  <div class="base">
+    <span>Built solo for Toggle Wars, November 2026.</span>
+    <span>Night times in the story are moved. Durations are real.</span>
+  </div>
+</footer>
+
+<style>
+.site-footer {
+  position: relative; z-index: 1; background: var(--night); color: var(--white);
+  --muted: color-mix(in oklab, var(--white) 55%, var(--night));
+  padding: 64px max(var(--gutter), calc((100% - 1200px) / 2)) 28px;
+  border-top: 1px solid color-mix(in oklab, var(--white) 10%, transparent);
+}
+.cols { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 40px; }
+.logo { display: inline-flex; gap: 10px; align-items: center; font-weight: 700; font-size: 18px; text-decoration: none; }
+.logo svg { width: 18px; height: 18px; }
+.old { fill: var(--grey); }
+.new { fill: var(--lilac); }
+.brand p { margin-top: 14px; max-width: 26em; font-size: 15px; line-height: 1.55; color: var(--muted); }
+nav { display: flex; flex-direction: column; gap: 10px; }
+nav .label { margin-bottom: 4px; }
+nav a { font-size: 15px; text-decoration: none; color: color-mix(in oklab, var(--white) 85%, transparent); }
+nav a:hover { color: var(--lilac); }
+.base { margin-top: 56px; padding-top: 20px; border-top: 1px solid color-mix(in oklab, var(--white) 10%, transparent); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brand { grid-column: 1 / -1; }
+}
+</style>
