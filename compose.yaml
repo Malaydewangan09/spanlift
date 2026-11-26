@@ -14,6 +14,7 @@ x-flagsmith-image: &flagsmith-image docker.flagsmith.com/flagsmith/flagsmith:2.2
 
 volumes:
   pgdata:
+  appdata:
 
 services:
   postgres:
@@ -73,3 +74,56 @@ services:
       - 4318:4318
     depends_on:
       - flagsmith
+
+  # The price API's own database, sized so the uncached query costs real time.
+  app-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: [postgres, -c, max_parallel_workers_per_gather=0, -c, jit=off, -c, statement_timeout=2s, -c, client_connection_check_interval=100ms]
+    cpus: 2
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: prices
+    volumes:
+      - appdata:/var/lib/postgresql/data
+      - ./service/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    healthcheck:
+      # TCP, so it stays unhealthy while the first-run seed (~60s) holds the socket-only init server.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -d prices -U postgres']
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 180s
+
+  # No host port: POST /admin/prices/publish must stay on the compose network.
+  price-api:
+    build: ./service
+    image: spanlift/price-api:dev
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://postgres:password@app-db:5432/prices
+      FLAGSMITH_SERVER_KEY: ${FLAGSMITH_SERVER_KEY:?run scripts/seed.py first and put its keys in .env}
+      FLAGSMITH_API_URL: http://flagsmith:8000/api/v1/
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+      CACHE_MODE: ${CACHE_MODE:-naive}
+      INJECTED_ERROR_RATE: ${INJECTED_ERROR_RATE:-0.005}
+    depends_on:
+      app-db:
+        condition: service_healthy
+      flagsmith:
+        condition: service_started
+      collector:
+        condition: service_started
+
+  # Opt-in: docker compose --profile load run --rm load
+  load:
+    image: grafana/k6:1.4.2
+    profiles: [load]
+    command: [run, /load/run.js]
+    environment:
+      DURATION: ${DURATION:-12m}
+      PRICE_API_URL: http://price-api:8080
+    volumes:
+      - ./load:/load:ro
+    depends_on:
+      - price-api
