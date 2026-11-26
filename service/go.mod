@@ -2,14 +2,11 @@ module spanlift/service
 
 go 1.26.0
 
-replace github.com/open-feature/go-sdk-contrib/providers/flagsmith => ../../go-sdk-contrib/providers/flagsmith
-
 require (
 	github.com/Flagsmith/flagsmith-go-client/v5 v5.6.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/open-feature/go-sdk v1.20.0
 	github.com/open-feature/go-sdk-contrib/hooks/open-telemetry v0.3.8
-	github.com/open-feature/go-sdk-contrib/providers/flagsmith v0.1.6
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
