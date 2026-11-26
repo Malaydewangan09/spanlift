@@ -1,0 +1,6 @@
+/collector/otelcol-spanlift/
+.env
+*.test
+.DS_Store
+/service/service
+__pycache__/

@@ -1,0 +1,14 @@
+dist:
+  module: spanlift/collector/otelcol-spanlift
+  name: otelcol-spanlift
+  description: OpenTelemetry Collector with the Spanlift flagsmith exporter
+  output_path: ./otelcol-spanlift
+  version: 0.1.0
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.165.0
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.165.0
+  - gomod: spanlift/exporter v0.0.0
+    name: flagsmithexporter
+    path: ../exporter

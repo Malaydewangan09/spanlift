@@ -1,0 +1,27 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  flagsmith:
+    endpoint: ${env:FLAGSMITH_API_URL}
+    environment_key: ${env:FLAGSMITH_ENVIRONMENT_KEY}
+    feature: ${env:SPANLIFT_FEATURE}
+    slow_threshold: 300ms
+    retry_on_failure:
+      max_elapsed_time: 5m
+    sending_queue:
+      batch:
+        flush_timeout: 5s
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [flagsmith, debug]
