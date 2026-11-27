@@ -38,7 +38,7 @@ export function ExperimentPage({ id, detail, onChanged }: { id: string; detail: 
       </div>
 
       {e.status === "waiting" ? (
-        <DecidePanel id={id} brief={story} onDecided={onChanged} />
+        <DecidePanel id={id} brief={story} verdict={detail.verdict} onDecided={onChanged} />
       ) : (
         <Card className="gap-2 py-5">
           <CardHeader>

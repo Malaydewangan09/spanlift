@@ -57,6 +57,8 @@ export interface Detail {
   arms: Partial<Record<"cache" | "control", Arm>>;
   risk: number | null;
   results_as_of?: string;
+  /** Flagsmith's own verdict on the primary metric. winner is null until one arm leads. */
+  verdict?: { metric: string; winner: "control" | "cache" | null; chance: number | null };
   /** What Flagsmith itself shows now, so the act is visible in its own UI. */
   flagsmith?: { rollout_percentage: number; experiment_status: string; url?: string };
   timeline: TimelinePoint[];
