@@ -99,7 +99,7 @@ export function drawWatchman(ctx: CanvasRenderingContext2D, now: number): void {
 
   // what he knows, above his head
   if (view.phase === "run" && view.risk > 0) {
-    ctx.font = "500 12px 'Martian Mono', monospace"; ctx.textAlign = "center";
+    ctx.font = "500 12px ui-monospace, 'SF Mono', Menlo, monospace"; ctx.textAlign = "center";
     ctx.fillStyle = css(lamp);
     ctx.fillText(pct(view.risk, true), x, headY - h * 0.38);
   }

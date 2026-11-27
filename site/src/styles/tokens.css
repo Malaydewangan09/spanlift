@@ -28,7 +28,7 @@
   --muted: color-mix(in oklab, var(--fg) 58%, var(--bg));
   --hair: color-mix(in oklab, var(--fg) 22%, var(--bg));
 
-  --display: "Archivo", system-ui, sans-serif;
-  --mono: "Martian Mono", ui-monospace, monospace;
+  --display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --gutter: clamp(16px, 4vw, 56px);
 }

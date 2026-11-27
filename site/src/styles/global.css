@@ -2,7 +2,7 @@
 html { scroll-behavior: smooth; }
 body {
   background: var(--bg); color: var(--fg);
-  font-family: var(--display); font-variation-settings: "wdth" 100;
+  font-family: var(--display);
   -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 ::selection { background: var(--lilac); color: var(--ink); }
@@ -18,7 +18,7 @@ section { position: relative; padding-inline: max(var(--gutter), calc((100% - 12
 .block { padding-block: clamp(80px, 12vh, 140px); }
 
 .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--lilac-ink, var(--muted)); }
-.title { margin-top: 14px; max-width: 18em; font-size: clamp(30px, 3.4vw, 48px); line-height: 1.04; letter-spacing: -0.03em; font-weight: 750; font-variation-settings: "wdth" 90; }
+.title { margin-top: 14px; max-width: 18em; font-size: clamp(30px, 3.4vw, 48px); line-height: 1.04; letter-spacing: -0.03em; font-weight: 750; }
 .lead { margin-top: 14px; max-width: 36em; font-size: 17px; line-height: 1.55; color: var(--muted); }
 .panel { background: var(--white); border: 1px solid var(--line); border-radius: 12px; }
 .soft .panel { background: var(--white); }
