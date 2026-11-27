@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // fakeBotAPI records Bot API calls and answers sendMessage with message id 77.
@@ -146,3 +147,46 @@ func TestOnlyTheLinkCodeLinksAChat(t *testing.T) {
 		t.Fatalf("after restart linked chat = %d (%v), want 555 from the file", reopened.linkedChat(), err)
 	}
 }
+
+func TestLocalWorkspaceLinkIsNotAButton(t *testing.T) {
+	fs := &fakeFlagsmith{status: statusRunning, risky: true}
+	_, bot, ctl := newTestTelegram(t, fs, linkedChat)
+	ctl.checkAll(context.Background())
+
+	rows := bot.find("sendMessage")[0]["reply_markup"].(map[string]any)["inline_keyboard"].([]any)
+	if len(rows) != 1 {
+		t.Fatalf("keyboard rows = %v, want only the decision buttons for a localhost link", rows)
+	}
+	if isPublic("http://localhost:8090/#/x") || isPublic("http://192.168.1.4:8090") || !isPublic("https://spanlift.example.com/#/x") {
+		t.Fatal("isPublic misclassified a link")
+	}
+}
+
+type flakyNotifier struct{ calls int }
+
+func (f *flakyNotifier) Notify(context.Context, Experiment, time.Time, Assessment, int) string {
+	f.calls++
+	if f.calls == 1 {
+		return "telegram failed: Bad Request"
+	}
+	return briefSent
+}
+
+func TestFailedBriefIsResentOnTheNextCheck(t *testing.T) {
+	fs := &fakeFlagsmith{status: statusRunning, risky: true}
+	ctl, _ := newTestController(t, fs)
+	n := &flakyNotifier{}
+	ctl.notifier = n
+
+	ctl.checkAll(context.Background())
+	ctl.checkAll(context.Background())
+	ctl.checkAll(context.Background())
+
+	if n.calls != 2 {
+		t.Fatalf("notify calls = %d, want the failed brief resent once and then left alone", n.calls)
+	}
+	if last, _ := ctl.decisions.Last(1); last.Kind != KindPaused {
+		t.Fatalf("status decision = %+v, want still paused", last)
+	}
+}
+

@@ -41,6 +41,9 @@ func (c *Controller) checkAll(ctx context.Context) {
 		return
 	}
 	for _, e := range exps {
+		if e.Status == statusPaused {
+			c.retryBrief(ctx, e)
+		}
 		if e.Status != statusRunning {
 			continue
 		}
@@ -132,4 +135,45 @@ func riskText(risk *float64) string {
 		return "unknown"
 	}
 	return strconv.FormatFloat(*risk, 'f', 3, 64)
+}
+
+// retryBrief resends the morning brief for a pause that is still waiting for a person and whose brief
+// never went out, for example because Telegram was down or rejected it.
+func (c *Controller) retryBrief(ctx context.Context, e Experiment) {
+	if c.notifier == nil {
+		return
+	}
+	all := c.decisions.For(e.ID)
+	pause := -1
+	for i, d := range all {
+		if d.Kind == KindPaused {
+			pause = i
+		}
+	}
+	if pause < 0 {
+		return
+	}
+	if last, _ := c.decisions.Last(e.ID); last.Kind != KindPaused {
+		return
+	}
+	for _, d := range all[pause+1:] {
+		if d.Kind == KindNotified && d.Detail == briefSent {
+			return
+		}
+	}
+	links, err := c.fs.MetricLinks(ctx, e.ID)
+	if err != nil {
+		return
+	}
+	results, err := c.fs.Results(ctx, e.ID)
+	if err != nil {
+		return
+	}
+	a := assess(c.guardrails.For(e.ID), latencyMetric, links, results.Metrics)
+	p := all[pause]
+	a.Risk = p.Risk
+	detail := c.notifier.Notify(ctx, e, p.At, a, p.UsersMoved)
+	if err := c.decisions.Append(Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindNotified, By: "spanlift", Detail: detail}); err != nil {
+		slog.Error("log notification", "error", err)
+	}
 }

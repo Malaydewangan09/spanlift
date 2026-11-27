@@ -10,7 +10,9 @@ import (
 	"html"
 	"log/slog"
 	"math/big"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -143,10 +145,14 @@ func (t *Telegram) Notify(ctx context.Context, e Experiment, at time.Time, a Ass
 	link := workspaceLink(t.publicURL, e.ID)
 	text := morningBrief(e, at, a, usersMoved, link)
 	id := strconv.Itoa(e.ID)
-	keyboard := map[string]any{"inline_keyboard": [][]map[string]string{
+	rows := [][]map[string]string{
 		{{"text": "Approve rollout", "callback_data": "approve:" + id}, {"text": "Keep paused", "callback_data": "keep:" + id}},
-		{{"text": "Open workspace", "url": link}},
-	}}
+	}
+	// Telegram rejects buttons that point at localhost, and one bad button fails the whole message.
+	if isPublic(link) {
+		rows = append(rows, []map[string]string{{"text": "Open workspace", "url": link}})
+	}
+	keyboard := map[string]any{"inline_keyboard": rows}
 	var msg tgMessage
 	err := t.client.call(ctx, "sendMessage", map[string]any{
 		"chat_id": chat, "text": text, "parse_mode": "HTML", "reply_markup": keyboard, "disable_web_page_preview": true,
@@ -158,8 +164,10 @@ func (t *Telegram) Notify(ctx context.Context, e Experiment, at time.Time, a Ass
 	t.mu.Lock()
 	t.sent[msg.MessageID] = text
 	t.mu.Unlock()
-	return "morning brief sent to Telegram"
+	return briefSent
 }
+
+const briefSent = "morning brief sent to Telegram"
 
 // Run long-polls for updates until ctx ends, backing off on errors.
 func (t *Telegram) Run(ctx context.Context) {
@@ -320,4 +328,17 @@ func (t *Telegram) reply(ctx context.Context, chat int64, text string) {
 	if err := t.client.call(ctx, "sendMessage", map[string]any{"chat_id": chat, "text": text}, nil); err != nil {
 		slog.Warn("telegram reply failed", "error", err)
 	}
+}
+
+func isPublic(link string) bool {
+	u, err := url.Parse(link)
+	if err != nil {
+		return false
+	}
+	host := u.Hostname()
+	if host == "localhost" {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip == nil || !(ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified())
 }
