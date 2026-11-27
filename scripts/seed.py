@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seeds a fresh self-hosted Flagsmith with the Spanlift demo experiment and writes the keys to .env.
 
-Usage: python3 scripts/seed.py [--api http://localhost:8000] [--env-file .env]
+Usage: python3 scripts/seed.py [--api http://localhost:8000] [--env-file .env] [--no-start]
 """
 
 import argparse
@@ -41,7 +41,7 @@ class Flagsmith:
             sys.exit(f"{method} {path} failed with {e.code}: {e.read().decode()[:500]}")
 
 
-def seed(fs: Flagsmith) -> dict:
+def seed(fs: Flagsmith, should_start: bool) -> dict:
     user = fs.call("POST", "/api/v1/auth/users/", {
         "email": "demo@spanlift.local", "password": "price-book-demo-4417", "first_name": "Spanlift", "last_name": "Demo",
     })
@@ -89,7 +89,8 @@ def seed(fs: Flagsmith) -> dict:
             "multivariate_feature_state_values": [{"multivariate_feature_option": option["id"], "percentage_allocation": 50}],
         },
     })
-    fs.call("POST", f"/api/v1/environments/{env_key}/experiments/{experiment['id']}/start/", {})
+    if should_start:
+        fs.call("POST", f"/api/v1/environments/{env_key}/experiments/{experiment['id']}/start/", {})
 
     return {
         "FLAGSMITH_ENVIRONMENT_KEY": env_key,
@@ -104,15 +105,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--env-file", default=".env")
+    # Lets load warm up on control before anyone is exposed. Start later with POST .../experiments/{id}/start/.
+    parser.add_argument("--no-start", action="store_true", help="create the experiment but do not start it")
     args = parser.parse_args()
 
     env_file = pathlib.Path(args.env_file)
     if env_file.exists():
         sys.exit(f"{env_file} already exists. Delete it and run against a fresh Flagsmith to reseed.")
-    values = seed(Flagsmith(args.api))
+    values = seed(Flagsmith(args.api), should_start=not args.no_start)
     env_file.write_text("".join(f"{k}={v}\n" for k, v in values.items()))
     env_file.chmod(0o600)
-    print(f"Seeded experiment {values['SPANLIFT_EXPERIMENT_ID']}, keys written to {env_file}")
+    state = "created, not started" if args.no_start else "started"
+    print(f"Seeded experiment {values['SPANLIFT_EXPERIMENT_ID']} ({state}), keys written to {env_file}")
 
 
 if __name__ == "__main__":
