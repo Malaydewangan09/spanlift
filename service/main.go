@@ -109,7 +109,9 @@ func run() error {
 		flagsmith.WithLocalEvaluation(ctx),
 		flagsmith.WithEnvironmentRefreshInterval(flagsRefreshInterval))
 	defer shutdown("flagsmith client", func(ctx context.Context) error { fs.Close(ctx); return nil })
-	if err := openfeature.SetProviderAndWait(experimentProvider{lookup: flagsmithLookup(fs)}); err != nil {
+	// A pointer, since go-sdk matches the ready event to a non-pointer provider with reflect.DeepEqual,
+	// which is always false for a struct holding a func, and every evaluation then fails as not ready.
+	if err := openfeature.SetProviderAndWait(&experimentProvider{lookup: flagsmithLookup(fs)}); err != nil {
 		return fmt.Errorf("set openfeature provider: %w", err)
 	}
 	openfeature.AddHooks(otelhook.NewTracesHook(otelhook.WithTracesAttributeSetter(experimentID)))
