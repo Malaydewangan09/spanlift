@@ -7,6 +7,8 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { api, type Experiment } from "@/lib/api";
+import { countdown, useNow } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { usePolled } from "@/lib/usePolled";
 import { ExperimentPage } from "@/pages/ExperimentPage";
 import { OverviewPage } from "@/pages/OverviewPage";
@@ -46,16 +48,33 @@ function Loading() {
   );
 }
 
-function Overview({ experiments }: { experiments: Experiment[] | null }) {
+function StatusChip({ experiments }: { experiments: Experiment[] | null }) {
+  const now = useNow(1000);
+  if (!experiments) return null;
+  const waiting = experiments.filter((e) => e.status === "waiting").length;
+  const running = experiments.filter((e) => e.status === "running");
+  const next = running.map((e) => e.next_check_at).filter(Boolean).sort()[0];
+  const left = countdown(next, now);
+  const text = waiting ? `${waiting} needs you` : running.length ? `Watching${left ? ` · next check ${left}` : ""}` : "Idle";
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-xs text-muted-foreground">
+      <span className={cn("size-1.5 rounded-full", waiting ? "animate-pulse bg-warn" : running.length ? "bg-lilac" : "bg-muted-foreground/50")} />
+      {text}
+    </span>
+  );
+}
+
+function Overview({ experiments, onChanged }: { experiments: Experiment[] | null; onChanged: () => void }) {
   const feed = usePolled(() => api.decisions(200), "decisions");
-  const waitingId = experiments?.find((e) => e.status === "waiting")?.id;
-  const waiting = usePolled(() => (waitingId == null ? Promise.resolve(null) : api.detail(String(waitingId))), `waiting-${waitingId}`);
+  const ids = experiments?.filter((e) => e.status === "waiting").map((e) => String(e.id)) ?? [];
+  const waiting = usePolled(() => Promise.all(ids.map(api.detail)), `waiting-${ids.join(",")}`);
+  const changed = () => { feed.reload(); waiting.reload(); onChanged(); };
   return (
     <>
-      <SiteHeader />
+      <SiteHeader actions={<StatusChip experiments={experiments} />} />
       <Body>
-        {feed.error ? <Failure error={feed.error} /> : experiments && feed.data
-          ? <OverviewPage experiments={experiments} decisions={feed.data.decisions} waiting={waiting.data} />
+        {feed.error ? <Failure error={feed.error} /> : experiments && feed.data && waiting.data
+          ? <OverviewPage experiments={experiments} decisions={feed.data.decisions} waiting={waiting.data} onChanged={changed} />
           : <Loading />}
       </Body>
     </>
@@ -85,7 +104,7 @@ export default function App() {
     <SidebarProvider style={{ "--sidebar-width": "calc(var(--spacing) * 64)", "--header-height": "calc(var(--spacing) * 12)" } as CSSProperties}>
       <AppSidebar variant="inset" experiments={list.data?.experiments ?? null} activeId={id} isUp={isUp} />
       <SidebarInset>
-        {id ? <ExperimentView key={id} id={id} onChanged={list.reload} /> : <Overview experiments={list.data?.experiments ?? null} />}
+        {id ? <ExperimentView key={id} id={id} onChanged={list.reload} /> : <Overview experiments={list.data?.experiments ?? null} onChanged={list.reload} />}
       </SidebarInset>
       <Toaster position="bottom-right" />
     </SidebarProvider>

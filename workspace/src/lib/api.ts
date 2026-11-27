@@ -17,6 +17,19 @@ export interface Experiment {
   guardrail: Guardrail;
   started_at: string | null;
   updated_at: string;
+  /** When the controller checks Flagsmith next. Only for running experiments. */
+  next_check_at?: string | null;
+  /** Latest chance that errors rose, null before results. */
+  risk?: number | null;
+  /** Users per group at the latest check. */
+  users?: { cache: number; control: number } | null;
+  verdict?: Verdict | null;
+}
+
+export interface Verdict {
+  metric: string;
+  winner: "control" | "cache" | null;
+  chance: number | null;
 }
 
 export interface Arm {
@@ -58,7 +71,7 @@ export interface Detail {
   risk: number | null;
   results_as_of?: string;
   /** Flagsmith's own verdict on the primary metric. winner is null until one arm leads. */
-  verdict?: { metric: string; winner: "control" | "cache" | null; chance: number | null };
+  verdict?: Verdict | null;
   /** What Flagsmith itself shows now, so the act is visible in its own UI. */
   flagsmith?: { rollout_percentage: number; experiment_status: string; url?: string };
   timeline: TimelinePoint[];
