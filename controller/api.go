@@ -103,6 +103,7 @@ func (a *API) detail(w http.ResponseWriter, r *http.Request) {
 		"experiment":    a.view(e),
 		"arms":          assessment.Arms,
 		"risk":          assessment.Risk,
+		"verdict":       assessment.Verdict,
 		"results_as_of": results.AsOf,
 		"timeline":      minutes,
 		"decisions":     a.ctl.decisions.For(e.ID),

@@ -145,8 +145,12 @@ func (t *Telegram) Notify(ctx context.Context, e Experiment, at time.Time, a Ass
 	link := workspaceLink(t.publicURL, e.ID)
 	text := morningBrief(e, at, a, usersMoved, link)
 	id := strconv.Itoa(e.ID)
+	approve := "Approve rollout"
+	if a.Verdict.Winner != nil && *a.Verdict.Winner == controlArm {
+		approve = "Approve anyway"
+	}
 	rows := [][]map[string]string{
-		{{"text": "Approve rollout", "callback_data": "approve:" + id}, {"text": "Keep paused", "callback_data": "keep:" + id}},
+		{{"text": approve, "callback_data": "approve:" + id}, {"text": "Keep paused", "callback_data": "keep:" + id}},
 	}
 	// Telegram rejects buttons that point at localhost, and one bad button fails the whole message.
 	if isPublic(link) {

@@ -190,3 +190,22 @@ func TestFailedBriefIsResentOnTheNextCheck(t *testing.T) {
 	}
 }
 
+func TestBriefCarriesFlagsmithsVerdictAndApproveAnyway(t *testing.T) {
+	results := errorResults(990, 90, 1010, 45, 0.01)
+	results[0].Inference = map[string]Inference{"cache": {ChanceToWin: 0.001}}
+	a := assess(guardrail, latencyMetric, links, results)
+
+	if a.Verdict.Winner == nil || *a.Verdict.Winner != controlArm || *a.Verdict.Chance < 0.99 {
+		t.Fatalf("verdict = %+v, want control at over 99%%", a.Verdict)
+	}
+	if got := verdictLine(a.Verdict); got != "Flagsmith's verdict on request_latency_ms: the old code wins (over 99% chance to be best)." {
+		t.Fatalf("verdict line = %q", got)
+	}
+
+	tg, bot, _ := newTestTelegram(t, &fakeFlagsmith{status: statusPaused}, linkedChat)
+	tg.Notify(context.Background(), Experiment{ID: 1, Name: "Cache the price book"}, time.Now(), a, 990)
+	row := bot.find("sendMessage")[0]["reply_markup"].(map[string]any)["inline_keyboard"].([]any)[0].([]any)
+	if label := row[0].(map[string]any)["text"]; label != "Approve anyway" {
+		t.Fatalf("approve label = %v, want Approve anyway when the old code wins", label)
+	}
+}

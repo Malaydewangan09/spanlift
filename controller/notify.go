@@ -12,9 +12,9 @@ import (
 // morningBrief is the message for an automatic pause, in Telegram HTML, from the same numbers the workspace shows.
 func morningBrief(e Experiment, at time.Time, a Assessment, usersMoved int, workspace string) string {
 	v, c := a.Arms[variantArm], a.Arms[controlArm]
-	return fmt.Sprintf("<b>Spanlift paused %s</b> at %s.\n\nFlagsmith was %s sure the new code made things worse: %s of its users hit an error, against %s on the old code. %s users are back on the old code. Nobody was paged.\n\n%s It stays paused until you decide, here or in the workspace: %s",
+	return fmt.Sprintf("<b>Spanlift paused %s</b> at %s.\n\nFlagsmith was %s sure the new code made things worse: %s of its users hit an error, against %s on the old code. %s users are back on the old code. Nobody was paged.\n\n%s\n\n%s\n\nIt stays paused until you decide, here or in the workspace: %s",
 		html.EscapeString(e.Name), at.Local().Format("15:04"), certainty(a.Risk), percent(v.ErrorRate), percent(c.ErrorRate),
-		thousands(usersMoved), speed(v.LatencyMs, c.LatencyMs), html.EscapeString(workspace))
+		thousands(usersMoved), speed(v.LatencyMs, c.LatencyMs), verdictLine(a.Verdict), html.EscapeString(workspace))
 }
 
 func workspaceLink(publicURL string, experiment int) string {
@@ -56,3 +56,17 @@ func thousands(n int) string {
 	return s
 }
 
+func verdictLine(v Verdict) string {
+	if v.Metric == "" {
+		return "Flagsmith has no verdict yet."
+	}
+	prefix := "Flagsmith's verdict on " + html.EscapeString(v.Metric) + ": "
+	if v.Winner == nil || v.Chance == nil {
+		return prefix + "no winner yet."
+	}
+	who := "the new code wins"
+	if *v.Winner == controlArm {
+		who = "the old code wins"
+	}
+	return prefix + who + " (" + certainty(v.Chance) + " chance to be best)."
+}

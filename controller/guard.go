@@ -26,6 +26,45 @@ type Assessment struct {
 	Arms     map[string]Arm `json:"arms"`
 	Risk     *float64       `json:"risk"`
 	Breached bool           `json:"breached"`
+	Verdict  Verdict        `json:"verdict"`
+}
+
+// Verdict is Flagsmith's call on the experiment's primary metric, its first one: the arm with at least a
+// 95% chance to be best, or no winner yet.
+type Verdict struct {
+	Metric string   `json:"metric"`
+	Winner *string  `json:"winner"`
+	Chance *float64 `json:"chance"`
+}
+
+const verdictBar = 0.95
+
+func verdict(links []MetricLink, results []MetricResult) Verdict {
+	if len(links) == 0 {
+		return Verdict{}
+	}
+	v := Verdict{Metric: links[0].Name}
+	for _, m := range results {
+		if m.MetricID != links[0].Metric {
+			continue
+		}
+		inf, ok := m.Inference[variantArm]
+		if !ok {
+			return v
+		}
+		p := inf.ChanceToWin
+		chance := math.Max(p, 1-p)
+		v.Chance = &chance
+		switch {
+		case p >= verdictBar:
+			w := variantArm
+			v.Winner = &w
+		case 1-p >= verdictBar:
+			w := controlArm
+			v.Winner = &w
+		}
+	}
+	return v
 }
 
 // assess reads the guardrail metric's per-identity rate for each arm. Risk is Flagsmith's chance that the
@@ -61,6 +100,7 @@ func assess(g Guardrail, latencyMetric string, links []MetricLink, results []Met
 			}
 		}
 	}
+	a.Verdict = verdict(links, results)
 	v, c := a.Arms[variantArm], a.Arms[controlArm]
 	hasSample := v.N >= g.MinSample && c.N >= g.MinSample
 	a.Breached = hasSample && a.Risk != nil && *a.Risk >= g.Threshold
