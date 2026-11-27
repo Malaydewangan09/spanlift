@@ -13,10 +13,13 @@ import (
 type DecisionKind string
 
 const (
-	KindWatching   DecisionKind = "watching"
-	KindPaused     DecisionKind = "paused"
-	KindApproved   DecisionKind = "approved"
-	KindKeptPaused DecisionKind = "kept_paused"
+	KindWatching         DecisionKind = "watching"
+	KindPaused           DecisionKind = "paused"
+	KindApproved         DecisionKind = "approved"
+	KindKeptPaused       DecisionKind = "kept_paused"
+	KindManualPause      DecisionKind = "manual_pause"
+	KindResumed          DecisionKind = "resumed"
+	KindGuardrailChanged DecisionKind = "guardrail_changed"
 )
 
 type Decision struct {
@@ -26,6 +29,16 @@ type Decision struct {
 	By         string       `json:"by"`
 	Risk       *float64     `json:"risk"`
 	UsersMoved int          `json:"users_moved"`
+	// Users is each arm's user count at a check, so a replay can show what Spanlift saw.
+	Users map[string]int `json:"users,omitempty"`
+	// RolloutBefore is the rollout percentage a pause replaced, which a resume restores.
+	RolloutBefore *float64 `json:"rollout_before,omitempty"`
+	Detail        string   `json:"detail,omitempty"`
+}
+
+// changesState reports whether a decision moves the experiment, as opposed to a check or a settings change.
+func (d Decision) changesState() bool {
+	return d.Kind != KindWatching && d.Kind != KindGuardrailChanged
 }
 
 // Decisions is an append-only JSON lines log, so a restart keeps every decision and the file doubles as
@@ -89,13 +102,37 @@ func (d *Decisions) For(experiment int) []Decision {
 	return out
 }
 
-// Last returns the latest decision other than a watching row.
+// Last returns the latest decision that changed the experiment's state.
 func (d *Decisions) Last(experiment int) (Decision, bool) {
 	all := d.For(experiment)
 	for i := len(all) - 1; i >= 0; i-- {
-		if all[i].Kind != KindWatching {
+		if all[i].changesState() {
 			return all[i], true
 		}
 	}
 	return Decision{}, false
+}
+
+// RolloutBefore returns the rollout percentage the latest pause replaced, or 100 if none was recorded.
+func (d *Decisions) RolloutBefore(experiment int) float64 {
+	all := d.For(experiment)
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].RolloutBefore != nil {
+			return *all[i].RolloutBefore
+		}
+	}
+	return 100
+}
+
+// Recent returns up to limit decisions across experiments, newest first, leaving out watching rows.
+func (d *Decisions) Recent(limit int) []Decision {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	out := []Decision{}
+	for i := len(d.all) - 1; i >= 0 && len(out) < limit; i-- {
+		if d.all[i].Kind != KindWatching {
+			out = append(out, d.all[i])
+		}
+	}
+	return out
 }

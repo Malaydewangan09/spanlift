@@ -79,3 +79,11 @@ func wilson(successes, n float64) [2]float64 {
 	half := z * math.Sqrt(p*(1-p)/n+z*z/(4*n*n)) / denom
 	return [2]float64{math.Max(0, centre-half), math.Min(1, centre+half)}
 }
+
+func (a Assessment) users() map[string]int {
+	users := map[string]int{}
+	for arm, v := range a.Arms {
+		users[arm] = v.N
+	}
+	return users
+}

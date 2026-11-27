@@ -13,11 +13,11 @@ const latencyMetric = "request_latency_ms"
 // Controller watches running experiments and acts on them. act serialises every state change, so an
 // approval and an automatic pause can never interleave.
 type Controller struct {
-	fs        *Flagsmith
-	decisions *Decisions
-	guardrail Guardrail
-	interval  time.Duration
-	act       sync.Mutex
+	fs         *Flagsmith
+	decisions  *Decisions
+	guardrails *Guardrails
+	interval   time.Duration
+	act        sync.Mutex
 }
 
 func (c *Controller) Run(ctx context.Context) {
@@ -61,8 +61,9 @@ func (c *Controller) check(ctx context.Context, e Experiment) error {
 	if err != nil {
 		return err
 	}
-	a := assess(c.guardrail, latencyMetric, links, results.Metrics)
-	if err := c.decisions.Append(Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindWatching, By: "spanlift", Risk: a.Risk}); err != nil {
+	a := assess(c.guardrails.For(e.ID), latencyMetric, links, results.Metrics)
+	if err := c.decisions.Append(Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindWatching, By: "spanlift",
+		Risk: a.Risk, Users: a.users()}); err != nil {
 		return err
 	}
 	slog.Info("checked experiment", "experiment", e.ID, "risk", riskText(a.Risk), "breached", a.Breached,
@@ -84,8 +85,13 @@ func (c *Controller) check(ctx context.Context, e Experiment) error {
 		return err
 	}
 	slog.Warn("paused experiment", "experiment", e.ID, "risk", *a.Risk, "users_moved", a.Arms[variantArm].N)
-	return c.decisions.Append(Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindPaused, By: "spanlift",
-		Risk: a.Risk, UsersMoved: a.Arms[variantArm].N})
+	before := current.rolloutPercentage()
+	pausedAt := time.Now().UTC()
+	if err := c.decisions.Append(Decision{Experiment: e.ID, At: pausedAt, Kind: KindPaused, By: "spanlift",
+		Risk: a.Risk, UsersMoved: a.Arms[variantArm].N, RolloutBefore: &before}); err != nil {
+		return err
+	}
+	return nil
 }
 
 // freshResults waits up to a minute for results computed after the refresh request. A refresh that

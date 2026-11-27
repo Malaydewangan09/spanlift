@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -16,6 +17,9 @@ type Flagsmith struct {
 	envKey  string
 	token   string
 	http    *http.Client
+
+	projectOnce sync.Once
+	projectID   int
 }
 
 func NewFlagsmith(baseURL, envKey, token string) *Flagsmith {
@@ -132,21 +136,46 @@ func (f *Flagsmith) Refresh(ctx context.Context, id int) {
 // then stops the experiment. Pausing alone keeps enrolled users on their variant. Rollout goes first so a
 // failure between the two leaves the experiment running, and the next check retries both.
 func (f *Flagsmith) Pause(ctx context.Context, e Experiment) error {
-	// rollout/ rejects a partial body (enabled, feature_state_value and the weights are required), so send it whole.
+	if err := f.setRollout(ctx, e, 0); err != nil {
+		return err
+	}
+	if err := f.do(ctx, http.MethodPost, fmt.Sprintf("experiments/%d/pause/", e.ID), struct{}{}, nil); err != nil {
+		return fmt.Errorf("pause experiment %d: %w", e.ID, err)
+	}
+	return nil
+}
+
+// Resume starts a paused experiment, then restores its rollout. Start goes first so a failure between the
+// two leaves it running at 0%, with nobody exposed.
+func (f *Flagsmith) Resume(ctx context.Context, e Experiment, percentage float64) error {
+	if err := f.do(ctx, http.MethodPost, fmt.Sprintf("experiments/%d/start/", e.ID), struct{}{}, nil); err != nil {
+		return fmt.Errorf("start experiment %d: %w", e.ID, err)
+	}
+	return f.setRollout(ctx, e, percentage)
+}
+
+// setRollout sends the whole rollout with a new percentage, since rollout/ rejects a partial body
+// (enabled, feature_state_value and the weights are required).
+func (f *Flagsmith) setRollout(ctx context.Context, e Experiment, percentage float64) error {
 	rollout := map[string]any{}
 	for k, v := range e.Rollout {
 		if k != "audience" {
 			rollout[k] = v
 		}
 	}
-	rollout["rollout_percentage"] = 0
+	rollout["rollout_percentage"] = percentage
 	if err := f.do(ctx, http.MethodPatch, fmt.Sprintf("experiments/%d/rollout/", e.ID), rollout, nil); err != nil {
-		return fmt.Errorf("set rollout of experiment %d to 0%%: %w", e.ID, err)
-	}
-	if err := f.do(ctx, http.MethodPost, fmt.Sprintf("experiments/%d/pause/", e.ID), struct{}{}, nil); err != nil {
-		return fmt.Errorf("pause experiment %d: %w", e.ID, err)
+		return fmt.Errorf("set rollout of experiment %d to %g%%: %w", e.ID, percentage, err)
 	}
 	return nil
+}
+
+// rolloutPercentage is the experiment's current rollout, or 100 when Flagsmith did not report one.
+func (e Experiment) rolloutPercentage() float64 {
+	if p, ok := e.Rollout["rollout_percentage"].(float64); ok {
+		return p
+	}
+	return 100
 }
 
 // Ship completes the experiment and makes the variant the feature's value for everyone.
@@ -189,4 +218,38 @@ func (f *Flagsmith) do(ctx context.Context, method, path string, in, out any) er
 		return nil
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+// variantUsers is the variant's user count on the first metric that reports it, or 0 before any results.
+func (r Results) variantUsers() int {
+	for _, m := range r.Metrics {
+		if v, ok := m.Variants[variantArm]; ok {
+			return int(v.N)
+		}
+	}
+	return 0
+}
+
+// Project returns the environment's project id, which Flagsmith's UI puts in its URLs. Read once, 0 on failure.
+func (f *Flagsmith) Project(ctx context.Context) int {
+	f.projectOnce.Do(func() {
+		var env struct {
+			Project int `json:"project"`
+		}
+		url := fmt.Sprintf("%s/api/v1/environments/%s/", f.baseURL, f.envKey)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return
+		}
+		req.Header.Set("Authorization", "Token "+f.token)
+		resp, err := f.http.Do(req)
+		if err != nil {
+			return
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode == http.StatusOK && json.NewDecoder(resp.Body).Decode(&env) == nil {
+			f.projectID = env.Project
+		}
+	})
+	return f.projectID
 }

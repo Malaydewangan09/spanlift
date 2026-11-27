@@ -98,6 +98,8 @@ func (f *fakeFlagsmith) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.status = statusPaused
 		case "experiments/1/complete/":
 			f.status = statusCompleted
+		case "experiments/1/start/":
+			f.status = statusRunning
 		}
 	}
 }
@@ -106,11 +108,16 @@ func newTestController(t *testing.T, f *fakeFlagsmith) (*Controller, *httptest.S
 	t.Helper()
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
-	decisions, err := OpenDecisions(filepath.Join(t.TempDir(), "decisions.jsonl"))
+	dir := t.TempDir()
+	decisions, err := OpenDecisions(filepath.Join(dir, "decisions.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Controller{fs: NewFlagsmith(srv.URL, "env", "token"), decisions: decisions, guardrail: guardrail, interval: time.Minute}, srv
+	guardrails, err := OpenGuardrails(filepath.Join(dir, "guardrails.json"), guardrail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &Controller{fs: NewFlagsmith(srv.URL, "env", "token"), decisions: decisions, guardrails: guardrails, interval: time.Minute}, srv
 }
 
 func TestBreachPausesAndMovesEveryoneToControl(t *testing.T) {
@@ -190,5 +197,83 @@ func TestDecisionsNeedAPauseBySpanlift(t *testing.T) {
 	}
 	if len(f.calls) != 0 {
 		t.Fatalf("calls = %q, want none", f.calls)
+	}
+}
+
+func newTestAPI(t *testing.T, f *fakeFlagsmith) (*Controller, http.Handler) {
+	t.Helper()
+	ctl, _ := newTestController(t, f)
+	mux := http.NewServeMux()
+	(&API{ctl: ctl, envKey: "env"}).routes(mux)
+	return ctl, mux
+}
+
+func TestManualPauseThenResumeRestoresTheRollout(t *testing.T) {
+	f := &fakeFlagsmith{status: statusRunning}
+	ctl, mux := newTestAPI(t, f)
+
+	if rec := post(t, mux, "/api/experiments/1/pause", `{"by":"Priya"}`); rec.Code != http.StatusOK {
+		t.Fatalf("pause status %d %s, want 200", rec.Code, rec.Body)
+	}
+	if rec := post(t, mux, "/api/experiments/1/pause", `{}`); rec.Code != http.StatusConflict {
+		t.Fatalf("second pause status %d, want 409", rec.Code)
+	}
+	if rec := post(t, mux, "/api/experiments/1/resume", `{"by":"Priya"}`); rec.Code != http.StatusOK {
+		t.Fatalf("resume status %d %s, want 200", rec.Code, rec.Body)
+	}
+
+	want := []string{
+		`PATCH experiments/1/rollout/ {"enabled":true,"multivariate_feature_state_values":[{"multivariate_feature_option":9,"percentage_allocation":50}],"rollout_percentage":0}`,
+		"POST experiments/1/pause/ {}",
+		"POST experiments/1/start/ {}",
+		`PATCH experiments/1/rollout/ {"enabled":true,"multivariate_feature_state_values":[{"multivariate_feature_option":9,"percentage_allocation":50}],"rollout_percentage":100}`,
+	}
+	if strings.Join(f.calls, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("calls =\n%s\nwant\n%s", strings.Join(f.calls, "\n"), strings.Join(want, "\n"))
+	}
+	all := ctl.decisions.For(1)
+	if len(all) != 2 || all[0].Kind != KindManualPause || all[0].UsersMoved != 990 || all[1].Kind != KindResumed {
+		t.Fatalf("decisions = %+v, want manual_pause moving 990 users, then resumed", all)
+	}
+}
+
+func put(t *testing.T, h http.Handler, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPut, path, strings.NewReader(body)))
+	return rec
+}
+
+func TestGuardrailChangeIsValidatedPersistedAndUsed(t *testing.T) {
+	f := &fakeFlagsmith{status: statusRunning}
+	ctl, mux := newTestAPI(t, f)
+
+	for _, bad := range []string{
+		`{"metric":"slow_request","threshold":0.9,"min_sample":100}`,
+		`{"metric":"request_error","threshold":1,"min_sample":100}`,
+		`{"metric":"request_error","threshold":0.9,"min_sample":10}`,
+	} {
+		if rec := put(t, mux, "/api/experiments/1/guardrail", bad); rec.Code != http.StatusBadRequest {
+			t.Fatalf("PUT %s: status %d, want 400", bad, rec.Code)
+		}
+	}
+	if rec := put(t, mux, "/api/experiments/1/guardrail", `{"metric":"request_error","threshold":0.9,"min_sample":100,"by":"Priya"}`); rec.Code != http.StatusOK {
+		t.Fatalf("PUT status %d %s, want 200", rec.Code, rec.Body)
+	}
+
+	reopened, err := OpenGuardrails(ctl.guardrails.path, guardrail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reopened.For(1); got.Threshold != 0.9 || got.MinSample != 100 {
+		t.Fatalf("guardrail after reopen = %+v, want threshold 0.9 and 100 users", got)
+	}
+	last := ctl.decisions.For(1)[0]
+	if last.Kind != KindGuardrailChanged || last.Detail != "request_error threshold 0.95 -> 0.9, min users 200 -> 100" {
+		t.Fatalf("decision = %+v, want the change logged", last)
+	}
+	// A settings change is not a state change, so a later pause still reads as waiting for a person.
+	if _, ok := ctl.decisions.Last(1); ok {
+		t.Fatal("a guardrail change counted as a state change")
 	}
 }

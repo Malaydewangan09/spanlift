@@ -127,6 +127,7 @@ services:
       FLAGSMITH_ADMIN_TOKEN: ${FLAGSMITH_ADMIN_TOKEN:?run scripts/seed.py first and put its keys in .env}
       EVENTS_DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
       POLL_INTERVAL: ${POLL_INTERVAL:-5m10s}
+      FLAGSMITH_PUBLIC_URL: ${FLAGSMITH_PUBLIC_URL:-http://localhost:8000}
       RISK_THRESHOLD: ${RISK_THRESHOLD:-0.95}
       MIN_USERS_PER_ARM: ${MIN_USERS_PER_ARM:-200}
     ports:

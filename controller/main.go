@@ -60,26 +60,33 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	guardrails, err := OpenGuardrails(envOr("GUARDRAILS_FILE", "guardrails.json"),
+		Guardrail{Metric: envOr("GUARDRAIL_METRIC", "request_error"), Threshold: threshold, MinSample: minSample})
+	if err != nil {
+		return err
+	}
 	ctl := &Controller{
-		fs:        NewFlagsmith(envOr("FLAGSMITH_URL", "http://localhost:8000"), envKey, token),
-		decisions: decisions,
-		guardrail: Guardrail{Metric: envOr("GUARDRAIL_METRIC", "request_error"), Threshold: threshold, MinSample: minSample},
-		interval:  interval,
+		fs:         NewFlagsmith(envOr("FLAGSMITH_URL", "http://localhost:8000"), envKey, token),
+		decisions:  decisions,
+		guardrails: guardrails,
+		interval:   interval,
 	}
 
 	site, err := fs.Sub(web, "web")
 	if err != nil {
 		return err
 	}
+	api := &API{ctl: ctl, timeline: &Timeline{pool: pool}, envKey: envKey,
+		flagsmithUIBase: envOr("FLAGSMITH_PUBLIC_URL", "http://localhost:8000")}
 	mux := http.NewServeMux()
-	(&API{ctl: ctl, timeline: &Timeline{pool: pool}, envKey: envKey}).routes(mux)
+	api.routes(mux)
 	mux.Handle("/", http.FileServer(http.FS(site)))
 	srv := &http.Server{Addr: envOr("ADDR", ":8090"), Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 
 	go ctl.Run(ctx)
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
-	slog.Info("listening", "addr", srv.Addr, "poll_interval", interval, "guardrail", ctl.guardrail)
+	slog.Info("listening", "addr", srv.Addr, "poll_interval", interval, "default_guardrail", guardrails.def)
 
 	select {
 	case err := <-errc:
