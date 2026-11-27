@@ -50,3 +50,18 @@ func TestLookupFailureServesControlWithAnError(t *testing.T) {
 		t.Fatalf("value %q error %v, want control with an error", got.Value, got.ResolutionError)
 	}
 }
+
+func TestProviderIsReadyThroughTheSDK(t *testing.T) {
+	p := &experimentProvider{lookup: func(context.Context, string, string) (flagsmith.Flag, error) {
+		return flagsmith.Flag{Enabled: true, Value: cacheValue, Variant: cacheValue}, nil
+	}}
+	if err := openfeature.SetProviderAndWait(p); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(openfeature.Shutdown)
+
+	got, err := openfeature.NewClient("test").StringValueDetails(context.Background(), flagKey, controlValue, openfeature.NewEvaluationContext("user-0042", nil))
+	if err != nil || got.Value != cacheValue {
+		t.Fatalf("value %q error %v, want %q and no error", got.Value, err, cacheValue)
+	}
+}
