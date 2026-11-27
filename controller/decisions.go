@@ -125,6 +125,17 @@ func (d *Decisions) RolloutBefore(experiment int) float64 {
 	return 100
 }
 
+// LastCheck returns the latest watching row, which holds the risk and user counts Spanlift last saw.
+func (d *Decisions) LastCheck(experiment int) (Decision, bool) {
+	all := d.For(experiment)
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].Kind == KindWatching {
+			return all[i], true
+		}
+	}
+	return Decision{}, false
+}
+
 // Recent returns up to limit decisions across experiments, newest first, leaving out watching rows.
 func (d *Decisions) Recent(limit int) []Decision {
 	d.mu.Lock()

@@ -19,6 +19,9 @@ type Controller struct {
 	interval   time.Duration
 	notifier   Notifier
 	act        sync.Mutex
+
+	clock     sync.Mutex
+	nextCheck time.Time
 }
 
 func (c *Controller) Run(ctx context.Context) {
@@ -26,6 +29,9 @@ func (c *Controller) Run(ctx context.Context) {
 	defer t.Stop()
 	for {
 		c.checkAll(ctx)
+		c.clock.Lock()
+		c.nextCheck = time.Now().Add(c.interval).UTC()
+		c.clock.Unlock()
 		select {
 		case <-ctx.Done():
 			return
@@ -176,4 +182,11 @@ func (c *Controller) retryBrief(ctx context.Context, e Experiment) {
 	if err := c.decisions.Append(Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindNotified, By: "spanlift", Detail: detail}); err != nil {
 		slog.Error("log notification", "error", err)
 	}
+}
+
+// NextCheck is when the watcher next reads Flagsmith's results, or zero before its first check.
+func (c *Controller) NextCheck() time.Time {
+	c.clock.Lock()
+	defer c.clock.Unlock()
+	return c.nextCheck
 }

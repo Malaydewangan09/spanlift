@@ -36,13 +36,17 @@ func (a *API) routes(mux *http.ServeMux) {
 }
 
 type experimentView struct {
-	ID        int        `json:"id"`
-	Name      string     `json:"name"`
-	Feature   string     `json:"feature"`
-	Status    string     `json:"status"`
-	Guardrail Guardrail  `json:"guardrail"`
-	StartedAt *time.Time `json:"started_at"`
-	UpdatedAt *time.Time `json:"updated_at"`
+	NextCheckAt *time.Time     `json:"next_check_at"`
+	Risk        *float64       `json:"risk"`
+	Users       map[string]int `json:"users"`
+	Verdict     *Verdict       `json:"verdict"`
+	ID          int            `json:"id"`
+	Name        string         `json:"name"`
+	Feature     string         `json:"feature"`
+	Status      string         `json:"status"`
+	Guardrail   Guardrail      `json:"guardrail"`
+	StartedAt   *time.Time     `json:"started_at"`
+	UpdatedAt   *time.Time     `json:"updated_at"`
 }
 
 // status adds Spanlift's decisions to Flagsmith's status: a pause by Spanlift waits for a person.
@@ -68,8 +72,17 @@ func (a *API) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	views := make([]experimentView, 0, len(exps))
+	next := a.ctl.NextCheck()
 	for _, e := range exps {
-		views = append(views, a.view(e))
+		v := a.view(e)
+		if check, ok := a.ctl.decisions.LastCheck(e.ID); ok {
+			v.Risk, v.Users = check.Risk, check.Users
+		}
+		if e.Status == statusRunning && !next.IsZero() {
+			v.NextCheckAt = &next
+		}
+		v.Verdict = a.verdictFor(r.Context(), e)
+		views = append(views, v)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"experiments": views})
 }
@@ -371,4 +384,21 @@ func writeError(w http.ResponseWriter, status int, msg string, cause error) {
 
 func human(code string) string {
 	return strings.ReplaceAll(strings.TrimPrefix(code, "manual_"), "_", " ")
+}
+
+// verdictFor reads Flagsmith's verdict for the inbox, or nil if Flagsmith has no results or does not answer.
+func (a *API) verdictFor(ctx context.Context, e Experiment) *Verdict {
+	if e.StartedAt == nil {
+		return nil
+	}
+	results, err := a.ctl.fs.Results(ctx, e.ID)
+	if err != nil || len(results.Metrics) == 0 {
+		return nil
+	}
+	links, err := a.ctl.fs.MetricLinks(ctx, e.ID)
+	if err != nil {
+		return nil
+	}
+	v := verdict(links, results.Metrics)
+	return &v
 }

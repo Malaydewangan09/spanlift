@@ -71,7 +71,7 @@ func (f *fakeFlagsmith) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer f.mu.Unlock()
 	path := strings.TrimPrefix(r.URL.Path, "/api/v1/environments/env/")
 	body, _ := io.ReadAll(r.Body)
-	experiment := map[string]any{"id": 1, "name": "Cache the price book", "status": f.status,
+	experiment := map[string]any{"id": 1, "name": "Cache the price book", "status": f.status, "started_at": "2026-11-27T18:41:22Z",
 		"experiment_rollout": map[string]any{"enabled": true, "rollout_percentage": 100, "audience": map[string]any{"match": "any"},
 			"multivariate_feature_state_values": []any{map[string]any{"multivariate_feature_option": 9, "percentage_allocation": 50}}},
 		"feature": map[string]any{"name": "price_cache", "multivariate_options": []any{map[string]any{"id": 9, "key": "cache"}}}}
@@ -275,5 +275,24 @@ func TestGuardrailChangeIsValidatedPersistedAndUsed(t *testing.T) {
 	// A settings change is not a state change, so a later pause still reads as waiting for a person.
 	if _, ok := ctl.decisions.Last(1); ok {
 		t.Fatal("a guardrail change counted as a state change")
+	}
+}
+
+func TestInboxCarriesTheLatestCheckWithoutDetailCalls(t *testing.T) {
+	f := &fakeFlagsmith{status: statusRunning}
+	ctl, mux := newTestAPI(t, f)
+	ctl.checkAll(context.Background())
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/experiments", nil))
+	var body struct {
+		Experiments []experimentView `json:"experiments"`
+	}
+	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	e := body.Experiments[0]
+	if e.Risk == nil || e.Users["cache"] != 990 || e.Users["control"] != 1010 || e.Verdict == nil || e.Verdict.Metric != "request_latency_ms" {
+		t.Fatalf("inbox row = %+v, want the latest risk, users and verdict", e)
 	}
 }
