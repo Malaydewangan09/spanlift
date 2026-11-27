@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"sync"
 	"time"
@@ -10,17 +11,19 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-// Price is in cents.
+// Price is in cents, with the SKU's units sold over 28 days for the product page.
 type Price struct {
-	SKU   int   `json:"sku"`
-	Cents int64 `json:"cents"`
+	SKU         int   `json:"sku"`
+	Cents       int64 `json:"cents"`
+	Units28Days int64 `json:"units_28_days"`
 }
 
-// Demand is one SKU's base price and its 7-day units against its category's 7-day total.
+// Demand is one SKU's base price, its 7-day units against its category's 7-day total, and its 28-day units.
 type Demand struct {
 	BaseCents     int64
 	Units         int64
 	CategoryUnits int64
+	Units28Days   int64
 }
 
 // price adds up to 50% to the base price by the SKU's share of category demand.
@@ -30,7 +33,7 @@ func price(sku int, d Demand) Price {
 	if d.CategoryUnits > 0 {
 		cents += d.BaseCents * d.Units / d.CategoryUnits / 2
 	}
-	return Price{SKU: sku, Cents: cents}
+	return Price{SKU: sku, Cents: cents, Units28Days: d.Units28Days}
 }
 
 var ErrUnknownSKU = errors.New("unknown sku")
@@ -47,13 +50,6 @@ const (
 	CacheSingleflight CacheMode = "singleflight"
 )
 
-const bookTTL = 60 * time.Second
-
-type book struct {
-	demand  map[int]Demand
-	expires time.Time
-}
-
 // Pricer serves prices directly from the database (control) or from a per-category price book (cache).
 type Pricer struct {
 	repo       Repo
@@ -62,11 +58,11 @@ type Pricer struct {
 	group      singleflight.Group
 
 	mu    sync.RWMutex
-	books map[int]book
+	books map[int]map[int]Demand
 }
 
 func NewPricer(repo Repo, mode CacheMode, categories map[int]int) *Pricer {
-	return &Pricer{repo: repo, mode: mode, categories: categories, books: map[int]book{}}
+	return &Pricer{repo: repo, mode: mode, categories: categories, books: map[int]map[int]Demand{}}
 }
 
 func (p *Pricer) Control(ctx context.Context, sku int) (Price, error) {
@@ -101,10 +97,26 @@ func (p *Pricer) Cached(ctx context.Context, sku int) (Price, error) {
 	return priceFromBook(sku, b)
 }
 
-// Publish drops every price book, as a pricing release would.
+// Warm builds every category's book one at a time, as a deploy would before taking traffic.
+func (p *Pricer) Warm(ctx context.Context) error {
+	seen := map[int]bool{}
+	for _, category := range p.categories {
+		if seen[category] {
+			continue
+		}
+		seen[category] = true
+		if _, err := p.fill(ctx, category); err != nil {
+			return fmt.Errorf("warm price book for category %d: %w", category, err)
+		}
+	}
+	return nil
+}
+
+// Publish drops every price book, as a pricing release would. Books have no expiry, so a publish is the
+// only thing that empties them.
 func (p *Pricer) Publish() {
 	p.mu.Lock()
-	p.books = map[int]book{}
+	p.books = map[int]map[int]Demand{}
 	p.mu.Unlock()
 }
 
@@ -112,10 +124,7 @@ func (p *Pricer) book(category int) (map[int]Demand, bool) {
 	p.mu.RLock()
 	b, ok := p.books[category]
 	p.mu.RUnlock()
-	if !ok || time.Now().After(b.expires) {
-		return nil, false
-	}
-	return b.demand, true
+	return b, ok
 }
 
 // fill is the planted bug: every concurrent miss on a category runs its own book query.
@@ -149,7 +158,7 @@ func (p *Pricer) fillShared(ctx context.Context, category int) (map[int]Demand, 
 
 func (p *Pricer) store(category int, demand map[int]Demand) {
 	p.mu.Lock()
-	p.books[category] = book{demand: demand, expires: time.Now().Add(bookTTL)}
+	p.books[category] = demand
 	p.mu.Unlock()
 }
 

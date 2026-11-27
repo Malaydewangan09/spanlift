@@ -30,8 +30,8 @@ func (r *slowRepo) CategoryDemand(ctx context.Context, _ int) (map[int]Demand, e
 
 func newSlowRepo(delay time.Duration) *slowRepo {
 	return &slowRepo{delay: delay, demandByID: map[int]Demand{
-		1: {BaseCents: 1000, Units: 30, CategoryUnits: 100},
-		2: {BaseCents: 2000, Units: 70, CategoryUnits: 100},
+		1: {BaseCents: 1000, Units: 30, CategoryUnits: 100, Units28Days: 110},
+		2: {BaseCents: 2000, Units: 70, CategoryUnits: 100, Units28Days: 260},
 	}}
 }
 
@@ -126,5 +126,19 @@ func TestBothArmsReturnTheSamePrice(t *testing.T) {
 		if control != cached {
 			t.Fatalf("sku %d: control %+v, cached %+v", sku, control, cached)
 		}
+	}
+}
+
+func TestWarmBuildsOneBookPerCategoryAndServesHits(t *testing.T) {
+	repo := newSlowRepo(0)
+	p := NewPricer(repo, CacheNaive, map[int]int{1: 0, 2: 0, 3: 1})
+	repo.demandByID[3] = Demand{BaseCents: 500}
+	if err := p.Warm(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	burst(t, p, 12, time.Second)
+
+	if got := repo.bookCalls.Load(); got != 2 {
+		t.Fatalf("book queries = %d, want 2 (one per category at warm-up, none after)", got)
 	}
 }
