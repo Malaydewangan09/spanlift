@@ -27,7 +27,10 @@ INSERT INTO order_lines (sku_id, category, units, created_at)
 SELECT sku, sku % 4, 1 + (random() * 4)::int, now() - random() * interval '28 days'
 FROM (SELECT 1 + (random() * 399)::int AS sku FROM generate_series(1, 4000000)) AS s;
 
--- Covering, so both queries are index-only scans. Without INCLUDE the scan does random heap reads and takes seconds.
+-- Covering, so the price book query is an index-only scan. Without INCLUDE it does random heap reads and takes seconds.
 CREATE INDEX order_lines_category_created_at ON order_lines (category, created_at) INCLUDE (sku_id, units);
+-- The control path reads one SKU's 28 days through this index.
+CREATE INDEX order_lines_sku_created_at ON order_lines (sku_id, created_at) INCLUDE (units);
+
 ANALYZE skus;
 VACUUM ANALYZE order_lines;

@@ -116,9 +116,13 @@ func run() error {
 	}
 	openfeature.AddHooks(otelhook.NewTracesHook(otelhook.WithTracesAttributeSetter(experimentID)))
 
+	pricer := NewPricer(store, cfg.cacheMode, categories)
+	if err := pricer.Warm(ctx); err != nil {
+		return err
+	}
 	api := &API{
 		flags:             openfeature.NewClient("price-api"),
-		pricer:            NewPricer(store, cfg.cacheMode, categories),
+		pricer:            pricer,
 		injectedErrorRate: cfg.injectedErrorRate,
 	}
 	srv := &http.Server{
