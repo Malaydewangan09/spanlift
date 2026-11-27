@@ -1,77 +1,93 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { AppSidebar } from "@/components/AppSidebar";
+import { Controls } from "@/components/Controls";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { api } from "@/lib/api";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Toaster } from "@/components/ui/sonner";
+import { api, type Experiment } from "@/lib/api";
 import { usePolled } from "@/lib/usePolled";
-import { cn } from "@/lib/utils";
 import { ExperimentPage } from "@/pages/ExperimentPage";
-import { ExperimentsPage } from "@/pages/ExperimentsPage";
+import { OverviewPage } from "@/pages/OverviewPage";
 
 const routeId = () => location.hash.match(/^#\/experiments\/([^/]+)$/)?.[1];
 
 function useRoute() {
   const [id, setId] = useState(routeId);
   useEffect(() => {
-    const on = () => setId(routeId());
+    const on = () => { setId(routeId()); scrollTo(0, 0); };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
   return id ? decodeURIComponent(id) : undefined;
 }
 
-function Brand() {
-  return (
-    <a href="#/" className="flex items-center gap-2.5 text-[17px] font-bold">
-      <svg viewBox="0 0 16 16" className="size-[18px]" aria-hidden>
-        <rect x="1" y="3" width="7" height="12" className="fill-old" />
-        <rect x="8" y="1" width="7" height="12" className="fill-lilac" />
-      </svg>
-      Spanlift
-    </a>
-  );
-}
-
-function Shell({ isUp, children }: { isUp: boolean | null; children: React.ReactNode }) {
-  return (
-    <>
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-night px-7 py-3.5 text-white">
-        <Brand />
-        <span className="flex items-center gap-2 font-mono text-[11px] text-white/60">
-          <span className={cn("size-[7px] rounded-full bg-old", isUp === true && "bg-ok", isUp === false && "bg-warn")} />
-          {isUp === false ? "Controller unreachable" : isUp ? "Flagsmith · connected" : "Connecting to Flagsmith"}
-        </span>
-      </header>
-      <main className="mx-auto max-w-[1200px] px-7 pb-20 pt-9" aria-live="polite">{children}</main>
-    </>
-  );
+function Body({ children }: { children: ReactNode }) {
+  return <div className="@container/main flex flex-1 flex-col gap-4 px-4 py-4 md:gap-6 md:py-6 lg:px-6">{children}</div>;
 }
 
 function Failure({ error }: { error: Error }) {
   return (
-    <Alert className="border-warn/30 bg-warn-soft">
-      <AlertDescription className="text-foreground">{error.message} Check that the Spanlift controller is running.</AlertDescription>
+    <Alert variant="destructive">
+      <AlertDescription>{error.message} Check that the Spanlift controller is running.</AlertDescription>
     </Alert>
   );
 }
 
-function List() {
-  const { data, error } = usePolled(api.experiments, "list");
+function Loading() {
   return (
-    <Shell isUp={error ? false : data ? true : null}>
-      {data ? <ExperimentsPage experiments={data.experiments} /> : error && <Failure error={error} />}
-    </Shell>
+    <>
+      <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
+      </div>
+      <Skeleton className="h-80 rounded-xl" />
+    </>
   );
 }
 
-function Detail({ id }: { id: string }) {
-  const { data, error, reload } = usePolled(() => api.detail(id), id);
+function Overview({ experiments }: { experiments: Experiment[] | null }) {
+  const feed = usePolled(() => api.decisions(200), "decisions");
+  const waitingId = experiments?.find((e) => e.status === "waiting")?.id;
+  const waiting = usePolled(() => (waitingId == null ? Promise.resolve(null) : api.detail(String(waitingId))), `waiting-${waitingId}`);
   return (
-    <Shell isUp={error ? false : data ? true : null}>
-      {data ? <ExperimentPage id={id} detail={data} onChanged={reload} /> : error && <Failure error={error} />}
-    </Shell>
+    <>
+      <SiteHeader />
+      <Body>
+        {feed.error ? <Failure error={feed.error} /> : experiments && feed.data
+          ? <OverviewPage experiments={experiments} decisions={feed.data.decisions} waiting={waiting.data} />
+          : <Loading />}
+      </Body>
+    </>
+  );
+}
+
+function ExperimentView({ id, onChanged }: { id: string; onChanged: () => void }) {
+  const { data, error, reload } = usePolled(() => api.detail(id), id);
+  const changed = () => { reload(); onChanged(); };
+  return (
+    <>
+      <SiteHeader
+        page={data?.experiment.name}
+        actions={data && <Controls id={id} status={data.experiment.status} usersOnNew={data.arms.cache?.n ?? 0} onDone={changed} />}
+      />
+      <Body>{error ? <Failure error={error} /> : data ? <ExperimentPage id={id} detail={data} onChanged={changed} /> : <Loading />}</Body>
+    </>
   );
 }
 
 export default function App() {
   const id = useRoute();
-  return id ? <Detail key={id} id={id} /> : <List />;
+  const list = usePolled(api.experiments, "experiments");
+  const isUp = list.error ? false : list.data ? true : null;
+
+  return (
+    <SidebarProvider style={{ "--sidebar-width": "calc(var(--spacing) * 64)", "--header-height": "calc(var(--spacing) * 12)" } as CSSProperties}>
+      <AppSidebar variant="inset" experiments={list.data?.experiments ?? null} activeId={id} isUp={isUp} />
+      <SidebarInset>
+        {id ? <ExperimentView key={id} id={id} onChanged={list.reload} /> : <Overview experiments={list.data?.experiments ?? null} />}
+      </SidebarInset>
+      <Toaster position="bottom-right" />
+    </SidebarProvider>
+  );
 }

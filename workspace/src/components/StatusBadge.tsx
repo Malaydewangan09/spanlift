@@ -3,20 +3,20 @@ import type { Status } from "@/lib/api";
 import { STATUS_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const TONE: Record<Status, string> = {
-  created: "bg-muted text-muted-foreground",
-  running: "bg-lilac-soft text-lilac-ink",
-  paused: "bg-warn-soft text-warn",
-  waiting: "bg-warn-soft text-warn",
-  rolled_out: "bg-ok-soft text-ok",
-  kept_paused: "bg-muted text-muted-foreground",
-  completed: "bg-muted text-muted-foreground",
+const DOT: Record<Status, string> = {
+  created: "bg-muted-foreground/50",
+  running: "bg-lilac",
+  paused: "bg-warn",
+  waiting: "bg-warn",
+  rolled_out: "bg-ok",
+  kept_paused: "bg-muted-foreground/50",
+  completed: "bg-muted-foreground/50",
 };
 
 export function StatusBadge({ status }: { status: Status }) {
   return (
-    <Badge variant="outline" className={cn("gap-1.5 rounded-full border-transparent px-2.5 py-1 font-semibold", TONE[status])}>
-      <span className="size-1.5 rounded-full bg-current" aria-hidden />
+    <Badge variant="outline" className="gap-1.5 px-1.5 text-muted-foreground">
+      <span className={cn("size-1.5 rounded-full", DOT[status], status === "waiting" && "animate-pulse")} aria-hidden />
       {STATUS_LABEL[status] ?? status}
     </Badge>
   );

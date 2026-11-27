@@ -1,39 +1,36 @@
-import type { ReactNode } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { TrendingDown, TrendingUp } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 import type { Arm } from "@/lib/api";
 import { count, pct } from "@/lib/format";
-import { cn } from "@/lib/utils";
-
-function Kpi({ label, value, unit, note, tone }: { label: string; value: string; unit?: string; note: ReactNode; tone?: "bad" | "good" }) {
-  return (
-    <Card className="gap-0 py-5">
-      <CardContent>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
-        <p className={cn("mt-2 text-3xl font-extrabold tracking-tight tabular-nums", tone === "bad" && "text-warn", tone === "good" && "text-ok")}>
-          {value}
-          {unit && value !== "not yet" && <small className="ml-1 text-sm font-medium text-muted-foreground">{unit}</small>}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-      </CardContent>
-    </Card>
-  );
-}
 
 const range = (a: Arm) => (a.error_ci ? `likely ${pct(a.error_ci[0])} to ${pct(a.error_ci[1])}` : `${count(a.n)} users`);
 const ms = (x: number | null) => (x == null ? "not yet" : x.toFixed(1));
 
-export function Kpis({ cache, control, lift }: { cache: Arm; control: Arm; lift: number | null }) {
-  const isWorse = cache.error_rate != null && control.error_rate != null && cache.error_rate > control.error_rate;
+export function Kpis({ cache, control, lift, isWorse }: { cache: Arm; control: Arm; lift: number | null; isWorse: boolean }) {
+  const errGap = cache.error_rate != null && control.error_rate != null ? cache.error_rate - control.error_rate : null;
   return (
-    <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-      <Kpi label="Users with errors, new" value={pct(cache.error_rate)} note={range(cache)} tone={isWorse ? "bad" : undefined} />
-      <Kpi label="Users with errors, old" value={pct(control.error_rate)} note={range(control)} />
-      <Kpi
-        label="Latency, new code" value={ms(cache.latency_ms)} unit="ms"
-        note={lift == null ? "" : `${lift > 0 ? "+" : ""}${(lift * 100).toFixed(1)}% vs old`}
-        tone={lift == null ? undefined : lift < 0 ? "good" : "bad"}
+    <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+      <StatCard
+        label="Users with errors, new code" value={pct(cache.error_rate)}
+        badge={errGap == null ? undefined : {
+          text: `${errGap > 0 ? "+" : ""}${(errGap * 100).toFixed(1)} pts`,
+          icon: errGap > 0 ? <TrendingUp /> : <TrendingDown />, tone: isWorse ? "bad" : undefined,
+        }}
+        // the gap alone is noise until Flagsmith is as sure as the guardrail asks
+        lead={errGap == null ? undefined : isWorse ? "More users hit errors" : "No clear difference yet"}
+        note={range(cache)}
       />
-      <Kpi label="Latency, old code" value={ms(control.latency_ms)} unit="ms" note="mean per user" />
+      <StatCard label="Users with errors, old code" value={pct(control.error_rate)} lead="The baseline" note={range(control)} />
+      <StatCard
+        label="Latency, new code" value={ms(cache.latency_ms)} unit="ms"
+        badge={lift == null ? undefined : {
+          text: `${lift > 0 ? "+" : ""}${(lift * 100).toFixed(1)}%`,
+          icon: lift < 0 ? <TrendingDown /> : <TrendingUp />, tone: lift < 0 ? "good" : "bad",
+        }}
+        lead={lift == null ? undefined : lift < 0 ? `${Math.abs(lift * 100).toFixed(0)}% faster per user` : `${(lift * 100).toFixed(0)}% slower per user`}
+        note="mean per user"
+      />
+      <StatCard label="Latency, old code" value={ms(control.latency_ms)} unit="ms" lead="The baseline" note="mean per user" />
     </div>
   );
 }

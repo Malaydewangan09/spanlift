@@ -1,9 +1,11 @@
 export type Status = "created" | "running" | "paused" | "waiting" | "rolled_out" | "kept_paused" | "completed";
-export type DecisionKind = "watching" | "paused" | "approved" | "kept_paused";
+export type DecisionKind = "watching" | "paused" | "manual_pause" | "resumed" | "approved" | "kept_paused" | "guardrail_changed";
 
 export interface Guardrail {
   metric: string;
+  /** Flagsmith probability that errors rose, 0.5..0.999, at which Spanlift pauses. */
   threshold: number;
+  /** Users per group before Spanlift acts, at least 50. */
   min_sample: number;
 }
 
@@ -27,11 +29,18 @@ export interface Arm {
 
 export interface Decision {
   experiment: number;
+  experiment_name?: string;
   at: string;
   kind: DecisionKind;
   by: string;
   risk: number | null;
   users_moved: number;
+  /** Free text, e.g. "threshold 0.95 -> 0.9". */
+  detail?: string;
+  /** Users per group at this check, on watching rows. Missing on rows written before it existed. */
+  users?: { cache: number; control: number };
+  /** Rollout percentage before a pause, restored on resume. */
+  rollout_before?: number;
 }
 
 export interface TimelinePoint {
@@ -62,13 +71,17 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+const send = <T>(path: string, method: "POST" | "PUT", body: unknown) =>
+  call<T>(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+const exp = (id: string) => `experiments/${encodeURIComponent(id)}`;
+
+export type Action = "approve" | "keep-paused" | "pause" | "resume";
+
 export const api = {
   experiments: () => call<{ experiments: Experiment[] }>("experiments"),
-  detail: (id: string) => call<Detail>(`experiments/${encodeURIComponent(id)}`),
-  decide: (id: string, action: "approve" | "keep-paused", by: string) =>
-    call<{ experiment: Experiment }>(`experiments/${encodeURIComponent(id)}/${action}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ by }),
-    }),
+  decisions: (limit = 50) => call<{ decisions: Decision[] }>(`decisions?limit=${limit}`),
+  detail: (id: string) => call<Detail>(exp(id)),
+  act: (id: string, action: Action, by: string) => send<{ experiment: Experiment }>(`${exp(id)}/${action}`, "POST", { by }),
+  setGuardrail: (id: string, g: Guardrail & { by: string }) => send<Guardrail>(`${exp(id)}/guardrail`, "PUT", g),
 };

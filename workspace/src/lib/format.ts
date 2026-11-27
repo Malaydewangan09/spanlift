@@ -10,6 +10,8 @@ export const hhmm = (iso: string): string =>
 
 export const count = (n: number): string => n.toLocaleString("en");
 
+export const minutesBetween = (a: string, b: string): number => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000));
+
 export const STATUS_LABEL: Record<string, string> = {
   created: "Not started",
   running: "Running",
@@ -19,3 +21,8 @@ export const STATUS_LABEL: Record<string, string> = {
   kept_paused: "Kept paused",
   completed: "Ended",
 };
+
+const NAME_KEY = "spanlift.by";
+// storage can be blocked in private windows, and the name is only a convenience
+export const savedName = (): string => { try { return localStorage.getItem(NAME_KEY) ?? ""; } catch { return ""; } };
+export const saveName = (v: string): void => { try { localStorage.setItem(NAME_KEY, v); } catch { /* ignore */ } };
