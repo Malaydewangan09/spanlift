@@ -20,7 +20,7 @@ const ms = (x: number | null) => (x == null ? "not yet" : x.toFixed(1));
 /** The four numbers behind the decision, as one strip. Errors only read as worse once Flagsmith is as sure as the guardrail asks. */
 export function Kpis({ cache, control, lift, isWorse }: { cache: Arm; control: Arm; lift: number | null; isWorse: boolean }) {
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4 [&>*]:bg-background">
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border lg:grid-cols-4 [&>*]:bg-background">
       <Stat label="Users with errors, new" value={pct(cache.error_rate)} note={range(cache)} tone={isWorse ? "bad" : undefined} />
       <Stat label="Users with errors, old" value={pct(control.error_rate)} note={range(control)} />
       <Stat label="Latency, new" value={ms(cache.latency_ms)} unit="ms" note={lift == null ? "mean per user" : `${lift > 0 ? "+" : ""}${(lift * 100).toFixed(1)}% against old`} tone={lift == null ? undefined : lift < 0 ? "good" : "bad"} />

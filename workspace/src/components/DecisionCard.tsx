@@ -55,7 +55,7 @@ export function DecisionCard({ detail, onDecided, showLink = false }: { detail: 
   };
 
   return (
-    <section className="rounded-xl border border-warn/25 bg-gradient-to-b from-warn/[0.05] to-transparent p-5 sm:p-6">
+    <section className="rounded-md border border-l-2 border-l-warn bg-card p-5 sm:p-6">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Moon className="size-3.5 text-warn" />
         {/* on home the section title already says it */}

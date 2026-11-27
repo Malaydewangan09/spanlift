@@ -78,6 +78,22 @@ export interface Detail {
   decisions: Decision[];
 }
 
+export interface Settings {
+  flagsmith: { url: string; project_name: string; environment_name: string; connected: boolean; results_refreshed_at: string | null };
+  telegram: { configured: boolean; linked: boolean };
+  defaults: { metric: string; threshold: number; min_sample: number; poll_interval_seconds: number };
+  version: string;
+}
+
+export interface Pipeline {
+  window_minutes: number;
+  last_event_at: string | null;
+  per_minute: { minute: string; exposures: number; requests: number; errors: number }[];
+  /** The last complete minute. */
+  totals_last_minute: { exposures: number; requests: number; errors: number };
+  sources: { event: string; count_last_minute: number }[];
+}
+
 export class ApiError extends Error {}
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -101,4 +117,7 @@ export const api = {
   detail: (id: string) => call<Detail>(exp(id)),
   act: (id: string, action: Action, by: string) => send<{ experiment: Experiment }>(`${exp(id)}/${action}`, "POST", { by }),
   setGuardrail: (id: string, g: Guardrail & { by: string }) => send<Guardrail>(`${exp(id)}/guardrail`, "PUT", g),
+  settings: () => call<Settings>("settings"),
+  pipeline: () => call<Pipeline>("pipeline"),
+  testTelegram: (by: string) => send<{ sent: boolean }>("telegram/test", "POST", { by }),
 };

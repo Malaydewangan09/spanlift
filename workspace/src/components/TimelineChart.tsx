@@ -74,7 +74,7 @@ export function TimelineChart({ timeline, decisions, pausedAt, usersMoved }: Pro
   const play = () => { if (cursor == null || cursor >= last) setCursor(0); setPlaying(true); };
 
   return (
-    <Card className="@container/card">
+    <Card className="@container/card rounded-md shadow-none">
       <CardHeader>
         <CardTitle>Minute by minute</CardTitle>
         <CardDescription>

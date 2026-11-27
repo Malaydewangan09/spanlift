@@ -1,9 +1,11 @@
 import { ChevronRight, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { DecisionCard } from "@/components/DecisionCard";
+import { Empty, Page, Panel, Section } from "@/components/Page";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { Decision, Detail, Experiment } from "@/lib/api";
 import { count, pct } from "@/lib/format";
+import { href } from "@/lib/route";
 import { ago, countdown, fullTime, useNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -18,18 +20,11 @@ interface Props {
 const WATCHING = new Set(["running", "created"]);
 const who = (by: string) => (by === "you" ? "You" : by);
 
-function Section({ title, count: n, children }: { title: string; count: number; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="flex items-center gap-2 text-sm font-medium">{title}<span className="rounded-full bg-muted px-1.5 text-xs font-normal tabular-nums text-muted-foreground">{n}</span></h2>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
+const Count = ({ n }: { n: number }) => <span className="ml-1.5 rounded bg-muted px-1.5 py-px text-xs font-normal tabular-nums text-muted-foreground">{n}</span>;
 
 function Row({ e, children }: { e: Experiment; children: ReactNode }) {
   return (
-    <a href={`#/experiments/${e.id}`} className="group grid grid-cols-[1fr_auto] items-center gap-4 border-b px-1 py-3.5 last:border-b-0 hover:bg-muted/40 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_auto]">
+    <a href={href.experiment(e.id)} className="group grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-3 text-[13px] hover:bg-muted/50 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_auto]">
       <div className="min-w-0">
         <div className="truncate font-medium">{e.name}</div>
         <div className="truncate font-mono text-xs text-muted-foreground">{e.feature}</div>
@@ -47,7 +42,7 @@ function RiskMeter({ risk, threshold }: { risk: number | null | undefined; thres
         <div className={cn("h-full rounded-full", risk != null && risk >= threshold ? "bg-warn" : "bg-lilac")} style={{ width: `${Math.min(100, (risk ?? 0) * 100)}%` }} />
         <span className="absolute -top-0.5 h-2 w-px bg-foreground/50" style={{ left: `${threshold * 100}%` }} />
       </div>
-      <span className="text-sm text-muted-foreground">{risk == null ? "No results yet" : `${pct(risk, 0)} chance errors rose`}</span>
+      <span className="text-[13px] text-muted-foreground">{risk == null ? "No results yet" : `${pct(risk, 0)} chance errors rose`}</span>
     </div>
   );
 }
@@ -62,28 +57,25 @@ export function OverviewPage({ experiments, decisions, waiting, onChanged }: Pro
   const latestFor = (id: number) => decisions.find((d) => d.experiment === id && ["approved", "kept_paused", "manual_pause", "paused"].includes(d.kind));
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {waiting.length ? `${waiting.length === 1 ? "One experiment needs" : `${waiting.length} experiments need`} you.` : watching.length ? "All quiet." : "Nothing running."}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {watching.length ? `Spanlift is watching ${watching.length === 1 ? "1 experiment" : `${watching.length} experiments`}.` : "Start an experiment in Flagsmith and Spanlift begins watching."}
-          {pauses.length > 0 && <> It has paused {pauses.length === 1 ? "one" : pauses.length} on its own and moved {count(moved)} users back. Nobody was paged.</>}
-        </p>
-      </header>
+    <Page
+      title={waiting.length ? `${waiting.length === 1 ? "One experiment needs" : `${waiting.length} experiments need`} you` : watching.length ? "All quiet" : "Inbox"}
+      description={<>
+        {watching.length ? `Spanlift is watching ${watching.length === 1 ? "1 experiment" : `${watching.length} experiments`}.` : "Nothing is running. Start an experiment in Flagsmith and Spanlift begins watching."}
+        {pauses.length > 0 && <> It has paused {pauses.length === 1 ? "one" : pauses.length} on its own and moved {count(moved)} users back. Nobody was paged.</>}
+      </>}
+    >
 
       {waiting.length > 0 && (
-        <Section title="Needs you" count={waiting.length}>
+        <Section title={<>Needs you<Count n={waiting.length} /></>}>
           <div className="flex flex-col gap-4">{waiting.map((d) => <DecisionCard key={d.experiment.id} detail={d} onDecided={onChanged} showLink />)}</div>
         </Section>
       )}
 
-      <Section title="Watching" count={watching.length}>
+      <Section title={<>Watching<Count n={watching.length} /></>}>
         {watching.length === 0 ? (
-          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Nothing running right now.</p>
+          <Empty>Nothing running right now.</Empty>
         ) : (
-          <div className="rounded-lg border px-3">
+          <Panel className="divide-y">
             {watching.map((e) => {
               const left = countdown(e.next_check_at, now);
               return (
@@ -95,13 +87,13 @@ export function OverviewPage({ experiments, decisions, waiting, onChanged }: Pro
                 </Row>
               );
             })}
-          </div>
+          </Panel>
         )}
       </Section>
 
       {settled.length > 0 && (
-        <Section title="Paused or shipped" count={settled.length}>
-          <div className="rounded-lg border px-3">
+        <Section title={<>Paused or shipped<Count n={settled.length} /></>}>
+          <Panel className="divide-y">
             {settled.map((e) => {
               const d = latestFor(e.id);
               return (
@@ -117,7 +109,7 @@ export function OverviewPage({ experiments, decisions, waiting, onChanged }: Pro
                 </Row>
               );
             })}
-          </div>
+          </Panel>
         </Section>
       )}
 
@@ -126,6 +118,6 @@ export function OverviewPage({ experiments, decisions, waiting, onChanged }: Pro
           <ShieldCheck className="size-3.5" />Every pause here came from Flagsmith's own statistics, not a guess. Rollout always waits for a person.
         </p>
       )}
-    </div>
+    </Page>
   );
 }

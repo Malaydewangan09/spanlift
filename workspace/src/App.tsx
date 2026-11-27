@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { CommandMenu } from "@/components/CommandMenu";
 import { Controls } from "@/components/Controls";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -7,44 +8,33 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { api, type Experiment } from "@/lib/api";
+import { useRoute, type Route } from "@/lib/route";
 import { countdown, useNow } from "@/lib/time";
-import { cn } from "@/lib/utils";
 import { usePolled } from "@/lib/usePolled";
+import { cn } from "@/lib/utils";
+import { ActivityPage } from "@/pages/ActivityPage";
+import { ConnectionsPage } from "@/pages/ConnectionsPage";
 import { ExperimentPage } from "@/pages/ExperimentPage";
+import { ExperimentsPage } from "@/pages/ExperimentsPage";
 import { OverviewPage } from "@/pages/OverviewPage";
-
-const routeId = () => location.hash.match(/^#\/experiments\/([^/]+)$/)?.[1];
-
-function useRoute() {
-  const [id, setId] = useState(routeId);
-  useEffect(() => {
-    const on = () => { setId(routeId()); scrollTo(0, 0); };
-    addEventListener("hashchange", on);
-    return () => removeEventListener("hashchange", on);
-  }, []);
-  return id ? decodeURIComponent(id) : undefined;
-}
-
-function Body({ children }: { children: ReactNode }) {
-  return <div className="@container/main flex flex-1 flex-col gap-4 px-4 py-4 md:gap-6 md:py-6 lg:px-6">{children}</div>;
-}
+import { SetupPage } from "@/pages/SetupPage";
 
 function Failure({ error }: { error: Error }) {
   return (
-    <Alert variant="destructive">
-      <AlertDescription>{error.message} Check that the Spanlift controller is running.</AlertDescription>
-    </Alert>
+    <div className="mx-auto w-full max-w-4xl px-6 py-8">
+      <Alert variant="destructive"><AlertDescription>{error.message} Check that the Spanlift controller is running.</AlertDescription></Alert>
+    </div>
   );
 }
 
 function Loading() {
   return (
-    <>
-      <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
-      </div>
-      <Skeleton className="h-80 rounded-xl" />
-    </>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 py-8">
+      <Skeleton className="h-7 w-64" />
+      <Skeleton className="h-4 w-96" />
+      <Skeleton className="mt-6 h-40 rounded-md" />
+      <Skeleton className="h-24 rounded-md" />
+    </div>
   );
 }
 
@@ -57,55 +47,86 @@ function StatusChip({ experiments }: { experiments: Experiment[] | null }) {
   const left = countdown(next, now);
   const text = waiting ? `${waiting} needs you` : running.length ? `Watching${left ? ` · next check ${left}` : ""}` : "Idle";
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-xs text-muted-foreground">
-      <span className={cn("size-1.5 rounded-full", waiting ? "animate-pulse bg-warn" : running.length ? "bg-lilac" : "bg-muted-foreground/50")} />
+    <span className="inline-flex h-7 items-center gap-2 rounded-md border px-2.5 font-mono text-xs text-muted-foreground">
+      <span className={cn("size-1.5 rounded-full", waiting ? "animate-pulse bg-warn" : running.length ? "bg-lilac-ink" : "bg-muted-foreground/40")} />
       {text}
     </span>
   );
 }
 
-function Overview({ experiments, onChanged }: { experiments: Experiment[] | null; onChanged: () => void }) {
-  const feed = usePolled(() => api.decisions(200), "decisions");
-  const ids = experiments?.filter((e) => e.status === "waiting").map((e) => String(e.id)) ?? [];
-  const waiting = usePolled(() => Promise.all(ids.map(api.detail)), `waiting-${ids.join(",")}`);
-  const changed = () => { feed.reload(); waiting.reload(); onChanged(); };
-  return (
-    <>
-      <SiteHeader actions={<StatusChip experiments={experiments} />} />
-      <Body>
-        {feed.error ? <Failure error={feed.error} /> : experiments && feed.data && waiting.data
-          ? <OverviewPage experiments={experiments} decisions={feed.data.decisions} waiting={waiting.data} onChanged={changed} />
-          : <Loading />}
-      </Body>
-    </>
-  );
+/** Loads one data source for a page and renders it, the loading state, or the error. */
+function Load<T>({ load, keyName, children }: { load: () => Promise<T>; keyName: string; children: (data: T, reload: () => void) => ReactNode }) {
+  const { data, error, reload } = usePolled(load, keyName);
+  if (error && !data) return <Failure error={error} />;
+  if (!data) return <Loading />;
+  return <>{children(data, reload)}</>;
 }
 
-function ExperimentView({ id, onChanged }: { id: string; onChanged: () => void }) {
-  const { data, error, reload } = usePolled(() => api.detail(id), id);
-  const changed = () => { reload(); onChanged(); };
-  return (
-    <>
-      <SiteHeader
-        page={data?.experiment.name}
-        actions={data && <Controls id={id} status={data.experiment.status} usersOnNew={data.arms.cache?.n ?? 0} onDone={changed} />}
-      />
-      <Body>{error ? <Failure error={error} /> : data ? <ExperimentPage id={id} detail={data} onChanged={changed} /> : <Loading />}</Body>
-    </>
-  );
+function Body({ route, experiments, reloadList }: { route: Route; experiments: Experiment[] | null; reloadList: () => void }) {
+  if (route.page === "experiment" && route.id) {
+    const id = route.id;
+    return (
+      <Load key={id} load={() => api.detail(id)} keyName={`exp-${id}`}>
+        {(detail, reload) => {
+          const changed = () => { reload(); reloadList(); };
+          return (
+            <>
+              <SiteHeader trail={[{ label: "Experiments", to: "#/experiments" }]} page={detail.experiment.name}
+                actions={<Controls id={id} status={detail.experiment.status} usersOnNew={detail.arms.cache?.n ?? 0} onDone={changed} />} />
+              <ExperimentPage id={id} tab={route.tab} detail={detail} onChanged={changed} />
+            </>
+          );
+        }}
+      </Load>
+    );
+  }
+  if (!experiments) return <><SiteHeader page="Loading" /><Loading /></>;
+  switch (route.page) {
+    case "experiments":
+      return <><SiteHeader page="Experiments" actions={<StatusChip experiments={experiments} />} /><ExperimentsPage experiments={experiments} /></>;
+    case "activity":
+      return (
+        <><SiteHeader page="Activity" />
+          <Load key="activity" load={() => api.decisions(200)} keyName="activity">{(d) => <ActivityPage decisions={d.decisions} />}</Load></>
+      );
+    case "connections":
+      return (
+        <><SiteHeader page="Connections" />
+          <Load key="connections" load={() => Promise.all([api.settings(), api.pipeline()])} keyName="connections">
+            {([settings, pipeline]) => <ConnectionsPage settings={settings} pipeline={pipeline} experiments={experiments} />}
+          </Load></>
+      );
+    case "setup":
+      return (
+        <><SiteHeader page="Set up a service" />
+          <Load key="setup" load={api.pipeline} keyName="setup">{(p) => <SetupPage pipeline={p} />}</Load></>
+      );
+    default: {
+      const ids = experiments.filter((e) => e.status === "waiting").map((e) => String(e.id));
+      return (
+        <><SiteHeader page="Inbox" actions={<StatusChip experiments={experiments} />} />
+          <Load key={`inbox-${ids.join(",")}`} load={() => Promise.all([api.decisions(200), Promise.all(ids.map(api.detail))])} keyName={`inbox-${ids.join(",")}`}>
+            {([feed, waiting], reload) => <OverviewPage experiments={experiments} decisions={feed.decisions} waiting={waiting} onChanged={() => { reload(); reloadList(); }} />}
+          </Load></>
+      );
+    }
+  }
 }
 
 export default function App() {
-  const id = useRoute();
+  const route = useRoute();
+  const [isSearching, setSearching] = useState(false);
   const list = usePolled(api.experiments, "experiments");
   const isUp = list.error ? false : list.data ? true : null;
+  const experiments = list.data?.experiments ?? null;
 
   return (
-    <SidebarProvider style={{ "--sidebar-width": "calc(var(--spacing) * 64)", "--header-height": "calc(var(--spacing) * 12)" } as CSSProperties}>
-      <AppSidebar variant="inset" experiments={list.data?.experiments ?? null} activeId={id} isUp={isUp} />
-      <SidebarInset>
-        {id ? <ExperimentView key={id} id={id} onChanged={list.reload} /> : <Overview experiments={list.data?.experiments ?? null} onChanged={list.reload} />}
+    <SidebarProvider style={{ "--sidebar-width": "15rem", "--header-height": "3rem" } as CSSProperties}>
+      <AppSidebar experiments={experiments} route={route} isUp={isUp} onSearch={() => setSearching(true)} />
+      <SidebarInset className="min-w-0">
+        <Body route={route} experiments={experiments} reloadList={list.reload} />
       </SidebarInset>
+      <CommandMenu open={isSearching} onOpenChange={setSearching} experiments={experiments} />
       <Toaster position="bottom-right" />
     </SidebarProvider>
   );
