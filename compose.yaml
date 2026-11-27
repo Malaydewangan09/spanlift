@@ -15,6 +15,7 @@ x-flagsmith-image: &flagsmith-image docker.flagsmith.com/flagsmith/flagsmith:2.2
 volumes:
   pgdata:
   appdata:
+  controllerdata:
 
 services:
   postgres:
@@ -113,6 +114,29 @@ services:
       flagsmith:
         condition: service_started
       collector:
+        condition: service_started
+
+  # Watches experiments, pauses on a guardrail trip, serves the workspace at :8090. No login, keep it on localhost.
+  controller:
+    build: ./controller
+    image: spanlift/controller:dev
+    restart: unless-stopped
+    environment:
+      FLAGSMITH_URL: http://flagsmith:8000
+      FLAGSMITH_ENVIRONMENT_KEY: ${FLAGSMITH_ENVIRONMENT_KEY:?run scripts/seed.py first and put its keys in .env}
+      FLAGSMITH_ADMIN_TOKEN: ${FLAGSMITH_ADMIN_TOKEN:?run scripts/seed.py first and put its keys in .env}
+      EVENTS_DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+      POLL_INTERVAL: ${POLL_INTERVAL:-5m10s}
+      RISK_THRESHOLD: ${RISK_THRESHOLD:-0.95}
+      MIN_USERS_PER_ARM: ${MIN_USERS_PER_ARM:-200}
+    ports:
+      - 127.0.0.1:8090:8090
+    volumes:
+      - controllerdata:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      flagsmith:
         condition: service_started
 
   # Opt-in: docker compose --profile load run --rm load
