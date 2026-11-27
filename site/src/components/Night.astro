@@ -1,8 +1,11 @@
+---
+import { fmtClock } from "../data/run";
+---
 <section class="night" id="night">
   <div class="sticky">
     <div class="stage">
       <div>
-        <div class="clock" id="clock">03:02</div>
+        <div class="clock" id="clock">{fmtClock(0)}</div>
         <div class="status label" id="status">Experiment running</div>
       </div>
       <div>
