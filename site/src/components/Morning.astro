@@ -1,5 +1,5 @@
 ---
-import { fmtClock, pct, run } from "../data/run";
+import { faster, fmtClock, pct, run } from "../data/run";
 ---
 <section class="morning" id="morning">
   <div class="sticky">
@@ -7,7 +7,7 @@ import { fmtClock, pct, run } from "../data/run";
       <h2 class="poster">In the morning, you decide.</h2>
       <div class="facts">
         <p><b class="orange">{fmtClock(run.pauseMinute)}</b>It paused itself. Errors rose, {pct(run.pauseRisk)} sure.</p>
-        <p><b class="lilac">{run.speedup.toFixed(1)}x</b>Faster, but {run.userErr.variant} of its users hit an error, against {run.userErr.ctrl}.</p>
+        <p><b class="lilac">{run.userErr.variant}</b>of new-code users hit an error, against {run.userErr.ctrl}. It was {faster(run.speedup)}.</p>
       </div>
     </div>
     <div class="wall">

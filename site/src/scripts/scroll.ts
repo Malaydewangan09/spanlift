@@ -1,4 +1,4 @@
-import { fmtClock, pct, run } from "../data/run";
+import { faster, fmtClock, pct, run } from "../data/run";
 import { view } from "./city";
 import { C, css, dawnSky, mix } from "./colour";
 import { $, clamp01, reduceMotion } from "./shared";
@@ -6,7 +6,7 @@ import { $, clamp01, reduceMotion } from "./shared";
 const P = run.pauseMinute;
 const BEATS: { at: number; text: string }[] = [
   { at: 0,        text: "Half the users get the cached price book." },
-  { at: P * 0.2,  text: `It is ${run.speedup.toFixed(1)} times faster.` },
+  { at: P * 0.2,  text: `It is ${faster(run.speedup)}.` },
   { at: P * 0.4,  text: "Prices are republished. The cache empties." },
   { at: P * 0.6,  text: "Every request hits the database at once. Errors climb on the new half." },
   { at: P,        text: `Flagsmith is ${pct(run.pauseRisk)} sure errors rose. Spanlift pauses the experiment.` },
