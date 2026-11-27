@@ -7,6 +7,8 @@ import { TimelineChart } from "@/components/TimelineChart";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Arm, Detail } from "@/lib/api";
 import { brief } from "@/lib/brief";
+import { headline } from "@/lib/headline";
+import { ExternalLink } from "lucide-react";
 import { count, hhmm } from "@/lib/format";
 
 // Flagsmith has no results until its first refresh after users arrive, so arms can be empty
@@ -20,6 +22,8 @@ export function ExperimentPage({ id, detail, onChanged }: { id: string; detail: 
   const decided = [...decisions].reverse().find((d) => d.kind === "approved" || d.kind === "kept_paused");
   const lift = cache.latency_ms != null && control.latency_ms ? cache.latency_ms / control.latency_ms - 1 : null;
   const story = brief(detail);
+  const latest = headline(decisions);
+  const fs = detail.flagsmith;
 
   return (
     <>
@@ -38,12 +42,18 @@ export function ExperimentPage({ id, detail, onChanged }: { id: string; detail: 
       ) : (
         <Card className="gap-2 py-5">
           <CardHeader>
-            <CardDescription>{story.title}</CardDescription>
-            <CardTitle className="text-base font-normal leading-relaxed">
-              {decided ? <><DecisionLine d={decided} /> <span className="font-mono text-xs text-muted-foreground">{hhmm(decided.at)}</span></> : story.body}
-            </CardTitle>
+            <CardDescription>{latest ? (latest.isAuto ? "Latest action by Spanlift" : "Latest action") : story.title}</CardDescription>
+            <CardTitle className="text-lg font-semibold leading-snug">{latest ? latest.lead : story.body}</CardTitle>
+            {latest && <p className="text-sm text-muted-foreground">{latest.follow ?? (decided ? <DecisionLine d={decided} /> : story.body)}</p>}
           </CardHeader>
         </Card>
+      )}
+
+      {fs && (
+        <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <span>In Flagsmith right now: rollout <span className="font-mono text-foreground">{fs.rollout_percentage}%</span>, experiment <span className="text-foreground">{fs.experiment_status}</span>.</span>
+          {fs.url && <a href={fs.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline">Open in Flagsmith<ExternalLink className="size-3" /></a>}
+        </p>
       )}
 
       <Kpis cache={cache} control={control} lift={lift} isWorse={risk != null && risk >= e.guardrail.threshold} />

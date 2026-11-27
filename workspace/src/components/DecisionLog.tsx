@@ -17,6 +17,10 @@ export function DecisionLine({ d }: { d: Decision }) {
       return <><span className="font-medium text-ok">Shipped the new code to everyone.</span> Approved by {d.by}.</>;
     case "kept_paused":
       return <><span className="font-medium">Kept paused.</span> Decided by {d.by}.</>;
+    case "notified":
+      return d.detail?.includes("failed")
+        ? <><span className="font-medium text-warn">Could not send the morning brief.</span> {d.detail}.</>
+        : <><span className="font-medium">Sent the morning brief{d.detail?.includes("Telegram") ? " to Telegram" : ""},</span> with buttons to decide.</>;
     case "guardrail_changed":
       return <><span className="font-medium">Guardrail changed by {d.by}.</span>{d.detail ? ` ${d.detail}.` : ""}</>;
   }
@@ -30,6 +34,7 @@ const DOT: Record<Decision["kind"], string> = {
   approved: "bg-ok",
   kept_paused: "bg-muted-foreground/60",
   guardrail_changed: "bg-muted-foreground/60",
+  notified: "bg-lilac",
 };
 
 /** Timeline of what Spanlift and people did. Shows `experiment_name` when rows come from several experiments. */

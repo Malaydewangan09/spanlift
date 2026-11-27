@@ -1,4 +1,4 @@
-import { ArrowRight, Moon, ShieldCheck } from "lucide-react";
+import { ArrowRight, Moon, ShieldCheck, Zap } from "lucide-react";
 import { DecisionLog } from "@/components/DecisionLog";
 import { StatCard } from "@/components/StatCard";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -7,6 +7,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Decision, Detail, Experiment } from "@/lib/api";
 import { brief } from "@/lib/brief";
+import { headline } from "@/lib/headline";
 import { count, hhmm } from "@/lib/format";
 
 interface Props {
@@ -22,6 +23,7 @@ export function OverviewPage({ experiments, decisions, waiting }: Props) {
   const running = experiments.filter((e) => e.status === "running").length;
   const waitingCount = experiments.filter((e) => e.status === "waiting").length;
   const story = waiting ? brief(waiting) : null;
+  const latest = headline(decisions);
 
   return (
     <>
@@ -35,6 +37,28 @@ export function OverviewPage({ experiments, decisions, waiting }: Props) {
             </CardAction>
           </CardHeader>
           <CardContent><p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{story.body}</p></CardContent>
+        </Card>
+      )}
+
+      {!story && (
+        <Card className="@container/card">
+          <CardHeader>
+            <CardDescription className="flex items-center gap-1.5"><Zap className="size-3.5" />{latest ? (latest.isAuto ? "Latest action by Spanlift" : "Latest action") : "Watching"}</CardDescription>
+            <CardTitle className="text-xl leading-snug font-semibold @[600px]/card:text-2xl">
+              {latest ? latest.lead : `Spanlift is watching ${experiments.length === 1 ? "1 experiment" : `${experiments.length} experiments`}. Nothing has tripped yet.`}
+            </CardTitle>
+            {latest && (
+              <CardAction>
+                <Button variant="outline" size="sm" asChild><a href={`#/experiments/${latest.experiment}`}>See the night<ArrowRight /></a></Button>
+              </CardAction>
+            )}
+          </CardHeader>
+          {latest && (
+            <CardContent className="text-sm text-muted-foreground">
+              {latest.experimentName && <span className="font-medium text-foreground">{latest.experimentName}. </span>}
+              {latest.follow ?? "It is waiting for a decision."}
+            </CardContent>
+          )}
         </Card>
       )}
 

@@ -1,5 +1,5 @@
 export type Status = "created" | "running" | "paused" | "waiting" | "rolled_out" | "kept_paused" | "completed";
-export type DecisionKind = "watching" | "paused" | "manual_pause" | "resumed" | "approved" | "kept_paused" | "guardrail_changed";
+export type DecisionKind = "watching" | "paused" | "manual_pause" | "resumed" | "approved" | "kept_paused" | "guardrail_changed" | "notified";
 
 export interface Guardrail {
   metric: string;
@@ -57,6 +57,8 @@ export interface Detail {
   arms: Partial<Record<"cache" | "control", Arm>>;
   risk: number | null;
   results_as_of?: string;
+  /** What Flagsmith itself shows now, so the act is visible in its own UI. */
+  flagsmith?: { rollout_percentage: number; experiment_status: string; url?: string };
   timeline: TimelinePoint[];
   decisions: Decision[];
 }
