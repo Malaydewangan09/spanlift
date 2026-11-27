@@ -31,4 +31,9 @@ export const fmtClock = (minute: number): string => {
   return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
 };
 
-export const pct = (x: number): string => `${Math.round(x * 100)}%`;
+// a probability never rounds up to 100%, Flagsmith is never certain
+export const pct = (x: number, isCompact = false): string => (x >= 0.995 ? (isCompact ? ">99%" : "over 99%") : `${Math.round(x * 100)}%`);
+
+/** "20% faster" for small gains, "3.5 times faster" from 2x up. */
+export const faster = (speedup: number): string =>
+  speedup >= 2 ? `${speedup.toFixed(1)} times faster` : `${Math.round((1 - 1 / speedup) * 100)}% faster`;

@@ -1,4 +1,4 @@
-import { run } from "../data/run";
+import { pct, run } from "../data/run";
 import { city, view, type Building } from "./city";
 import { C, css, mix } from "./colour";
 import { clamp01, reduceMotion } from "./shared";
@@ -101,7 +101,7 @@ export function drawWatchman(ctx: CanvasRenderingContext2D, now: number): void {
   if (view.phase === "run" && view.risk > 0) {
     ctx.font = "500 12px 'Martian Mono', monospace"; ctx.textAlign = "center";
     ctx.fillStyle = css(lamp);
-    ctx.fillText(`${Math.round(view.risk * 100)}%`, x, headY - h * 0.38);
+    ctx.fillText(pct(view.risk, true), x, headY - h * 0.38);
   }
   ctx.globalAlpha = base;
 }
