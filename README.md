@@ -40,6 +40,8 @@ docker compose --profile load run --rm load        # 12 minutes of traffic, DURA
 
 Start the experiment from Flagsmith's dashboard at http://localhost:8000, or run the seed without `--no-start`.
 
+Workspace UI: `cd workspace && npm ci && npm run build` (writes `controller/web`, which is committed, so this is only needed after changing it).
+
 ## Limits
 
 - The demo service makes the cache refill the slow path (a 28-day price book, 340 ms against 48 ms for a single lookup), so the guardrail has something to catch.
@@ -54,7 +56,8 @@ Start the experiment from Flagsmith's dashboard at http://localhost:8000, or run
 |---|---|
 | `service/` | Demo price API in Go, with the flag split and the planted cache stampede |
 | `collector/`, `exporter/` | OpenTelemetry collector build with the Flagsmith exporter |
-| `controller/` | Guardrail controller and workspace UI |
+| `controller/` | Guardrail controller, serves the built workspace |
+| `workspace/` | Workspace UI source (React, Vite, shadcn/ui) |
 | `load/` | k6 traffic: 20 requests a second from 2,000 users, a price publish every 3 minutes |
 | `scripts/seed.py` | Seeds Flagsmith with the experiment and metrics |
 | `site/` | Landing page |
