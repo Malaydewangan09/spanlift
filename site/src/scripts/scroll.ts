@@ -1,22 +1,17 @@
-import { run } from "../data/run";
+import { fmtClock, pct, run } from "../data/run";
 import { view } from "./city";
 import { C, css, dawnSky, mix } from "./colour";
 import { $, clamp01, reduceMotion } from "./shared";
 
+const P = run.pauseMinute;
 const BEATS: { at: number; text: string }[] = [
-  { at: 0,    text: "Half the users get the cached price book." },
-  { at: 2,    text: "It is three times faster." },
-  { at: 4,    text: "Prices are republished. The cache empties." },
-  { at: 6,    text: "Every request hits the database at once. Errors climb on the new half." },
-  { at: 10,   text: "Flagsmith is 96% sure errors rose. Spanlift pauses the experiment." },
-  { at: 10.6, text: "Rollout set to 0%. Everyone is back on the old code. Nobody was paged." },
+  { at: 0,        text: "Half the users get the cached price book." },
+  { at: P * 0.2,  text: `It is ${run.speedup.toFixed(1)} times faster.` },
+  { at: P * 0.4,  text: "Prices are republished. The cache empties." },
+  { at: P * 0.6,  text: "Every request hits the database at once. Errors climb on the new half." },
+  { at: P,        text: `Flagsmith is ${pct(run.pauseRisk)} sure errors rose. Spanlift pauses the experiment.` },
+  { at: P + 0.6,  text: `Rollout set to 0%. ${run.usersMoved.toLocaleString("en")} users are back on the old code. Nobody was paged.` },
 ];
-
-const clockStart = 12 - run.pauseMinute;
-const fmtClock = (minute: number): string => {
-  const total = 3 * 60 + clockStart + Math.floor(minute);
-  return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
-};
 
 const progress = (el: Element): number => { const r = el.getBoundingClientRect(); return clamp01(-r.top / (r.height - innerHeight)); };
 const isAt = (el: Element, f = 0.5): boolean => { const r = el.getBoundingClientRect(); return r.top < innerHeight * f && r.bottom > innerHeight * f; };

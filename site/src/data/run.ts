@@ -11,8 +11,24 @@ export interface RunData {
   varErrShare: number[];
   /** Flagsmith's probability that errors rose, at the given run minute. */
   snapshots: { minute: number; risk: number }[];
+  /** Failed requests before the pause. */
   requestErr: { ctrl: string; variant: string; blended: string };
-  run2: { varLatency: string; err: string; win: string };
+  /** Users who hit at least one error, Flagsmith's own metric. */
+  userErr: { ctrl: string; variant: string };
+  /** Control latency over cache latency, per user. Above 1 means the cache is faster. */
+  speedup: number;
+  /** Flagsmith's probability at the moment Spanlift paused. */
+  pauseRisk: number;
+  /** Users moved back to the old code by the pause. */
+  usersMoved: number;
 }
 
 export const run: RunData = runJson;
+
+/** Story clock: the pause always lands at 03:12, the run is shown as a night. */
+export const fmtClock = (minute: number): string => {
+  const total = 3 * 60 + 12 - run.pauseMinute + Math.floor(minute);
+  return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+};
+
+export const pct = (x: number): string => `${Math.round(x * 100)}%`;

@@ -1,13 +1,13 @@
 ---
-import { run } from "../data/run";
+import { fmtClock, pct, run } from "../data/run";
 ---
 <section class="morning" id="morning">
   <div class="sticky">
     <div>
       <h2 class="poster">In the morning, you decide.</h2>
       <div class="facts">
-        <p><b class="orange">03:12</b>It paused itself. Errors rose, 96% sure.</p>
-        <p><b class="lilac">{run.run2.varLatency}</b>The fixed cache. No extra errors.</p>
+        <p><b class="orange">{fmtClock(run.pauseMinute)}</b>It paused itself. Errors rose, {pct(run.pauseRisk)} sure.</p>
+        <p><b class="lilac">{run.speedup.toFixed(1)}x</b>Faster, but {run.userErr.variant} of its users hit an error, against {run.userErr.ctrl}.</p>
       </div>
     </div>
     <div class="wall">
