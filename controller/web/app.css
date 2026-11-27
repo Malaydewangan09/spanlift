@@ -60,7 +60,7 @@ h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .s-paused { background: var(--orange-soft); color: var(--orange); }
 .s-waiting { background: var(--orange-soft); color: var(--orange); }
 .s-rolled_out { background: var(--green-soft); color: var(--green); }
-.s-kept_paused { background: var(--surface); color: var(--muted); }
+.s-kept_paused, .s-completed { background: var(--surface); color: var(--muted); }
 
 .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
 
@@ -99,6 +99,7 @@ h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .meter b.bad { background: var(--orange); }
 .meter i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
 .meter-cap { margin-top: 8px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.as-of { margin-top: 6px; font-size: 12px; color: var(--muted); }
 .steps { margin-top: 14px; width: 100%; height: 64px; display: block; background: var(--surface); border-radius: 8px; }
 .steps path { stroke: var(--lilac-ink); stroke-width: 2; }
 .steps .limit { stroke: var(--orange); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
