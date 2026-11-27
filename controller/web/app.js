@@ -4,15 +4,16 @@ const conn = document.getElementById("conn");
 
 const STATUS = {
   running: "Running",
-  paused: "Paused by Spanlift",
+  paused: "Paused",
   waiting: "Waiting for you",
   rolled_out: "Shipped",
   kept_paused: "Kept paused",
+  completed: "Ended",
 };
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const pct = (x, digits = 1) => (x == null ? "not yet" : `${(x * 100).toFixed(digits)}%`);
-const ms = (x) => (x == null ? "not yet" : `${x.toFixed(1)}`);
+const ms = (x) => (x == null ? "not yet" : `${x.toFixed(1)}<small>ms</small>`);
 const hhmm = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 const status = (s) => `<span class="status s-${esc(s)}">${esc(STATUS[s] ?? s)}</span>`;
 
@@ -72,7 +73,7 @@ function chart(timeline, metric, pausedAt) {
     return `<path d="${d}" fill="none" stroke="${colour[arm] ?? "var(--ink)"}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   }).join("");
   const pauseMinute = pausedAt && minutes.find((m) => m >= pausedAt.slice(0, 16));
-  const pause = pauseMinute ? `<line class="pause" x1="${x(pauseMinute)}" x2="${x(pauseMinute)}" y1="${T}" y2="${H - B}"/><text class="pause-label" x="${x(pauseMinute) + 4}" y="${T + 10}">paused</text>` : "";
+  const pause = pauseMinute ? `<line class="pause" x1="${x(pauseMinute)}" x2="${x(pauseMinute)}" y1="${T}" y2="${H - B}"/><text class="pause-label" x="${x(pauseMinute) + (x(pauseMinute) > W - 60 ? -4 : 4)}" y="${T + 10}" text-anchor="${x(pauseMinute) > W - 60 ? "end" : "start"}">paused</text>` : "";
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${metric === "errors" ? "Share of failed requests" : "Mean latency"} per minute for each group">
     ${ticks.map((v) => `<line class="grid" x1="${L}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}"/><text x="0" y="${y(v) + 3}">${fmt(v)}</text>`).join("")}
     <text x="${L}" y="${H - 6}">${hhmm(minutes[0])}</text><text x="${W - 8}" y="${H - 6}" text-anchor="end">${hhmm(minutes[minutes.length - 1])}</text>
@@ -92,7 +93,7 @@ function riskSteps(watching, threshold) {
 }
 
 function decisionLine(d) {
-  if (d.kind === "watching") return `<b>Checked.</b> ${pct(d.risk, 0)} chance errors rose.`;
+  if (d.kind === "watching") return d.risk == null ? `<b>Checked.</b> Not enough users yet.` : `<b>Checked.</b> ${pct(d.risk, 0)} chance errors rose.`;
   if (d.kind === "paused") return `<b>Paused itself.</b> ${pct(d.risk, 0)} sure errors rose. Rollout set to 0%, ${d.users_moved.toLocaleString()} users back on the old code.`;
   if (d.kind === "approved") return `<b>Shipped the new code to everyone.</b> Approved by ${esc(d.by)}.`;
   if (d.kind === "kept_paused") return `<b>Kept paused.</b> Decided by ${esc(d.by)}.`;
@@ -101,13 +102,18 @@ function decisionLine(d) {
 
 async function renderDetail(id) {
   const data = await api(`experiments/${encodeURIComponent(id)}`);
-  const { experiment: e, arms, risk, timeline, decisions } = data;
+  setConn(true, "Flagsmith · connected");
+  const { experiment: e, risk, timeline, decisions, results_as_of: asOf } = data;
+  // Flagsmith has no results until its first refresh after users arrive, so arms can be empty
+  const none = { n: 0, error_rate: null, latency_ms: null };
+  const arms = { cache: data.arms?.cache ?? none, control: data.arms?.control ?? none };
   const g = e.guardrail;
   const paused = decisions.find((d) => d.kind === "paused");
   const isOverThreshold = risk != null && risk >= g.threshold;
   const lift = arms.control.latency_ms ? arms.cache.latency_ms / arms.control.latency_ms - 1 : null;
   const decided = decisions.find((d) => d.kind === "approved" || d.kind === "kept_paused");
   const watching = decisions.filter((d) => d.kind === "watching");
+  const measured = watching.filter((d) => d.risk != null);
   // one row per 5-minute poll would bury the decisions, so the log shows the latest check only while nothing was decided after it
   const isLastWord = (d) => d === decisions.at(-1);
   const logged = decisions.filter((d) => d.kind !== "watching" || (d === watching.at(-1) && isLastWord(d)));
@@ -138,8 +144,8 @@ async function renderDetail(id) {
     <div class="kpis">
       <div class="card kpi"><p class="label">Users with errors, new</p><p class="v ${arms.cache.error_rate > arms.control.error_rate ? "bad" : ""}">${pct(arms.cache.error_rate)}</p><p class="n">${range(arms.cache)}</p></div>
       <div class="card kpi"><p class="label">Users with errors, old</p><p class="v">${pct(arms.control.error_rate)}</p><p class="n">${range(arms.control)}</p></div>
-      <div class="card kpi"><p class="label">Latency, new code</p><p class="v ${lift != null && lift < 0 ? "good" : ""}">${ms(arms.cache.latency_ms)}<small>ms</small></p><p class="n">${lift == null ? "" : `${(lift * 100).toFixed(1)}% vs old`}</p></div>
-      <div class="card kpi"><p class="label">Latency, old code</p><p class="v">${ms(arms.control.latency_ms)}<small>ms</small></p><p class="n">mean per user</p></div>
+      <div class="card kpi"><p class="label">Latency, new code</p><p class="v ${lift == null ? "" : lift < 0 ? "good" : "bad"}">${ms(arms.cache.latency_ms)}</p><p class="n">${lift == null ? "" : `${lift > 0 ? "+" : ""}${(lift * 100).toFixed(1)}% vs old`}</p></div>
+      <div class="card kpi"><p class="label">Latency, old code</p><p class="v">${ms(arms.control.latency_ms)}</p><p class="n">mean per user</p></div>
     </div>
 
     <div class="grid2">
@@ -156,7 +162,8 @@ async function renderDetail(id) {
           <h2>Guardrail</h2>
           <div class="meter" aria-hidden="true"><b class="${isOverThreshold ? "bad" : ""}" style="width:${Math.min(100, (risk ?? 0) * 100)}%"></b><i style="left:${g.threshold * 100}%"></i></div>
           <div class="meter-cap"><span>Chance errors rose: <b>${pct(risk, 0)}</b></span><span>pauses at ${pct(g.threshold, 0)}</span></div>
-          ${riskSteps(watching, g.threshold)}
+          ${asOf ? `<p class="as-of">Flagsmith results as of ${hhmm(asOf)}. They refresh every 5 minutes at most.</p>` : ""}
+          ${riskSteps(measured, g.threshold)}
           <dl class="guard">
             <div><dt>Metric</dt><dd>${esc(g.metric)}</dd></div>
             <div><dt>Minimum sample</dt><dd>${g.min_sample.toLocaleString()} users per group</dd></div>
