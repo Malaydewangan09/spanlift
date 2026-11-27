@@ -27,6 +27,8 @@ Between publishes the baseline is 3 to 11 a minute. The run's numbers are in `si
 3. **Guard.** `controller/` refreshes Flagsmith's results every 5 minutes. When the variant is at least 95% likely to be worse on `request_error` and each arm has 200 users, it sets the rollout to 0%, which moves everyone back to control, and pauses the experiment.
 4. **Decide.** The workspace at http://localhost:8090 shows the timeline and the decision log. Approve ends the experiment and makes the variant Flagsmith's value for everyone. Keep paused records the decision and changes nothing.
 
+The morning brief arrives on Telegram with Approve and Keep paused buttons. To link it, create a bot with @BotFather, put `TELEGRAM_BOT_TOKEN` in `.env`, and send the `/link` code from the controller log to the bot. Only the linked chat's buttons act.
+
 ## Run it
 
 Needs Docker and Python 3.
