@@ -17,6 +17,7 @@ type Controller struct {
 	decisions  *Decisions
 	guardrails *Guardrails
 	interval   time.Duration
+	notifier   Notifier
 	act        sync.Mutex
 }
 
@@ -91,7 +92,19 @@ func (c *Controller) check(ctx context.Context, e Experiment) error {
 		Risk: a.Risk, UsersMoved: a.Arms[variantArm].N, RolloutBefore: &before}); err != nil {
 		return err
 	}
-	return nil
+	if c.notifier == nil {
+		return nil
+	}
+	// The pause is already applied and logged. A failed message is recorded, never retried into the pause.
+	nctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+	defer cancel()
+	detail := c.notifier.Notify(nctx, current, pausedAt, a, a.Arms[variantArm].N)
+	return c.decisions.Append(Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindNotified, By: "spanlift", Detail: detail})
+}
+
+// Notifier tells a person about a pause and returns the detail for the decision log.
+type Notifier interface {
+	Notify(ctx context.Context, e Experiment, at time.Time, a Assessment, usersMoved int) string
 }
 
 // freshResults waits up to a minute for results computed after the refresh request. A refresh that

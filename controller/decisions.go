@@ -20,6 +20,7 @@ const (
 	KindManualPause      DecisionKind = "manual_pause"
 	KindResumed          DecisionKind = "resumed"
 	KindGuardrailChanged DecisionKind = "guardrail_changed"
+	KindNotified         DecisionKind = "notified"
 )
 
 type Decision struct {
@@ -38,7 +39,7 @@ type Decision struct {
 
 // changesState reports whether a decision moves the experiment, as opposed to a check or a settings change.
 func (d Decision) changesState() bool {
-	return d.Kind != KindWatching && d.Kind != KindGuardrailChanged
+	return d.Kind != KindWatching && d.Kind != KindGuardrailChanged && d.Kind != KindNotified
 }
 
 // Decisions is an append-only JSON lines log, so a restart keeps every decision and the file doubles as

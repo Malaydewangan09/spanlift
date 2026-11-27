@@ -17,6 +17,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	// The image is distroless, so the time zone for message times (TZ) needs the embedded database.
+	_ "time/tzdata"
 )
 
 //go:embed web
@@ -78,6 +81,19 @@ func run() error {
 	}
 	api := &API{ctl: ctl, timeline: &Timeline{pool: pool}, envKey: envKey,
 		flagsmithUIBase: envOr("FLAGSMITH_PUBLIC_URL", "http://localhost:8000")}
+	if token := os.Getenv("TELEGRAM_BOT_TOKEN"); token != "" {
+		chatID, err := strconv.ParseInt(envOr("TELEGRAM_CHAT_ID", "0"), 10, 64)
+		if err != nil {
+			return errors.New("TELEGRAM_CHAT_ID must be a number")
+		}
+		tg, err := NewTelegram(token, envOr("TELEGRAM_API_URL", "https://api.telegram.org"),
+			envOr("SPANLIFT_PUBLIC_URL", "http://localhost:8090"), envOr("TELEGRAM_FILE", "telegram.json"), chatID, api)
+		if err != nil {
+			return err
+		}
+		ctl.notifier = tg
+		go tg.Run(ctx)
+	}
 	mux := http.NewServeMux()
 	api.routes(mux)
 	mux.Handle("/", http.FileServer(http.FS(site)))

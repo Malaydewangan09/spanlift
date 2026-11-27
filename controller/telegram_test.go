@@ -1,0 +1,148 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// fakeBotAPI records Bot API calls and answers sendMessage with message id 77.
+type fakeBotAPI struct {
+	mu    sync.Mutex
+	calls []map[string]any
+}
+
+func (f *fakeBotAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	body["method"] = r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+	f.mu.Lock()
+	f.calls = append(f.calls, body)
+	f.mu.Unlock()
+	result := any(true)
+	if body["method"] == "sendMessage" {
+		result = map[string]any{"message_id": 77, "chat": map[string]any{"id": body["chat_id"]}}
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "result": result})
+}
+
+func (f *fakeBotAPI) find(method string) []map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []map[string]any
+	for _, c := range f.calls {
+		if c["method"] == method {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+const linkedChat = 4242
+
+func newTestTelegram(t *testing.T, fs *fakeFlagsmith, chatID int64) (*Telegram, *fakeBotAPI, *Controller) {
+	t.Helper()
+	ctl, _ := newTestController(t, fs)
+	bot := &fakeBotAPI{}
+	srv := httptest.NewServer(bot)
+	t.Cleanup(srv.Close)
+	tg, err := NewTelegram("TOKEN", srv.URL, "http://localhost:8090", filepath.Join(t.TempDir(), "telegram.json"), chatID, &API{ctl: ctl, envKey: "env"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctl.notifier = tg
+	return tg, bot, ctl
+}
+
+func callback(chat int64, data string) tgUpdate {
+	var u tgUpdate
+	_ = json.Unmarshal([]byte(`{"update_id":1,"callback_query":{"id":"cb","from":{"first_name":"Priya"},"data":"`+data+
+		`","message":{"message_id":77,"chat":{"id":`+itoa(chat)+`,"type":"private"},"text":"brief"}}}`), &u)
+	return u
+}
+
+func itoa(n int64) string { b, _ := json.Marshal(n); return string(b) }
+
+func TestPauseSendsTheBriefAndApproveFromTheLinkedChatShips(t *testing.T) {
+	fs := &fakeFlagsmith{status: statusRunning, risky: true}
+	tg, bot, ctl := newTestTelegram(t, fs, linkedChat)
+
+	ctl.checkAll(context.Background())
+
+	sent := bot.find("sendMessage")
+	if len(sent) != 1 || !strings.Contains(sent[0]["text"].(string), "990 users are back on the old code") {
+		t.Fatalf("sendMessage calls = %v, want one brief", sent)
+	}
+	if all := ctl.decisions.For(1); all[len(all)-1].Kind != KindNotified || all[len(all)-1].Detail != "morning brief sent to Telegram" {
+		t.Fatalf("last decision = %+v, want notified", all[len(all)-1])
+	}
+
+	tg.handle(context.Background(), callback(linkedChat, "approve:1"))
+
+	last, _ := ctl.decisions.Last(1)
+	if last.Kind != KindApproved || last.By != "Priya via Telegram" {
+		t.Fatalf("decision = %+v, want approved by Priya via Telegram", last)
+	}
+	edits := bot.find("editMessageText")
+	if len(edits) != 1 || !strings.Contains(edits[0]["text"].(string), "Approved by Priya via Telegram") {
+		t.Fatalf("edits = %v, want the message signed", edits)
+	}
+}
+
+func TestCallbackFromAnotherChatIsRefused(t *testing.T) {
+	fs := &fakeFlagsmith{status: statusRunning, risky: true}
+	tg, bot, ctl := newTestTelegram(t, fs, linkedChat)
+	ctl.checkAll(context.Background())
+
+	tg.handle(context.Background(), callback(999, "approve:1"))
+
+	if last, _ := ctl.decisions.Last(1); last.Kind != KindPaused {
+		t.Fatalf("last decision = %+v, want still paused", last)
+	}
+	answers := bot.find("answerCallbackQuery")
+	if len(answers) != 1 || answers[0]["text"] != "Not allowed." {
+		t.Fatalf("answers = %v, want Not allowed", answers)
+	}
+}
+
+func TestSecondTapAnswersWithTheConflict(t *testing.T) {
+	fs := &fakeFlagsmith{status: statusRunning, risky: true}
+	tg, bot, ctl := newTestTelegram(t, fs, linkedChat)
+	ctl.checkAll(context.Background())
+	tg.handle(context.Background(), callback(linkedChat, "keep:1"))
+
+	tg.handle(context.Background(), callback(linkedChat, "keep:1"))
+
+	answers := bot.find("answerCallbackQuery")
+	if got := answers[len(answers)-1]["text"]; got != "This experiment is kept paused, so it cannot be kept paused." {
+		t.Fatalf("answer = %v, want the conflict message", got)
+	}
+	if n := len(ctl.decisions.For(1)); n != 4 {
+		t.Fatalf("decisions = %d, want watching, paused, notified, kept_paused only", n)
+	}
+}
+
+func TestOnlyTheLinkCodeLinksAChat(t *testing.T) {
+	tg, _, _ := newTestTelegram(t, &fakeFlagsmith{status: statusRunning}, 0)
+	msg := func(text string) *tgMessage {
+		return &tgMessage{Chat: tgChat{ID: 555, Type: "private"}, Text: text}
+	}
+
+	tg.handleMessage(context.Background(), msg("/start"))
+	if tg.linkedChat() != 0 {
+		t.Fatal("linked without the code")
+	}
+	tg.handleMessage(context.Background(), msg("/link "+tg.linkCode))
+	if tg.linkedChat() != 555 {
+		t.Fatalf("linked chat = %d, want 555", tg.linkedChat())
+	}
+	reopened, err := NewTelegram("TOKEN", "http://unused", "", tg.path, 0, nil)
+	if err != nil || reopened.linkedChat() != 555 {
+		t.Fatalf("after restart linked chat = %d (%v), want 555 from the file", reopened.linkedChat(), err)
+	}
+}
