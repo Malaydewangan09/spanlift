@@ -6,7 +6,8 @@
   <dl class="limits">
     <div><dt>Metrics</dt><dd>Flagsmith has no percentiles, so Spanlift uses averages and a slow request count.</dd></div>
     <div><dt>Statistics</dt><dd>The pause is a threshold with a minimum sample, not a sequential test.</dd></div>
-    <div><dt>Demo</dt><dd>The demo fails 0.5% of requests on purpose, in both groups.</dd></div>
+    <div><dt>Demo</dt><dd>The demo service makes the cache refill the slow path and keeps the old path cheap with a daily rollup, so the guardrail has something to catch.</dd></div>
+    <div><dt>Accounts</dt><dd>No logins. The workspace is for one team on a local setup, and a decision is signed with a typed name.</dd></div>
     <div><dt>Cost</dt><dd>LaunchDarkly sells this on Enterprise. Here it is self-hosted and $0.</dd></div>
   </dl>
 </section>
@@ -17,6 +18,7 @@
 .head { position: sticky; top: 100px; }
 .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .limits div { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+.limits div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 dt { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; background: var(--surface); color: var(--muted); }
 dd { margin-top: 14px; font-size: 17px; line-height: 1.45; font-weight: 550; }
 
