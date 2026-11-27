@@ -3,6 +3,7 @@ const app = document.getElementById("app");
 const conn = document.getElementById("conn");
 
 const STATUS = {
+  created: "Not started",
   running: "Running",
   paused: "Paused",
   waiting: "Waiting for you",
@@ -122,7 +123,7 @@ async function renderDetail(id) {
   app.innerHTML = `
     <a class="crumb" href="#/">← Experiments</a>
     <div class="head-row">
-      <div><h1>${esc(e.name)}</h1><p class="sub"><code>${esc(e.feature)}</code> · started ${hhmm(e.started_at)} · ${(arms.cache.n + arms.control.n).toLocaleString()} users</p></div>
+      <div><h1>${esc(e.name)}</h1><p class="sub"><code>${esc(e.feature)}</code> · ${e.started_at ? `started ${hhmm(e.started_at)}` : "not started"} · ${(arms.cache.n + arms.control.n).toLocaleString()} users</p></div>
       ${status(e.status)}
     </div>
 
