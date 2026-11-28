@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { api, type Guardrail } from "@/lib/api";
+import { api, REPLAY, REPLAY_NOTE, type Guardrail } from "@/lib/api";
 import { savedName } from "@/lib/format";
 
 // metrics the seed attaches to the experiment that mean "users got hurt"; the controller rejects any that are not attached
@@ -48,7 +48,7 @@ export function GuardrailDialog({ id, guardrail, onSaved }: { id: string; guardr
   return (
     <Dialog open={open} onOpenChange={reset}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label="Guardrail settings"><Settings2 /></Button>
+        <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label="Guardrail settings" disabled={REPLAY} title={REPLAY ? REPLAY_NOTE : undefined}><Settings2 /></Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

@@ -2,7 +2,7 @@ import { Activity, FlaskConical, Inbox, Plug, Send, Wrench } from "lucide-react"
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
-import { api, type Experiment } from "@/lib/api";
+import { api, REPLAY, type Experiment } from "@/lib/api";
 import { savedName, STATUS_LABEL } from "@/lib/format";
 import { href } from "@/lib/route";
 
@@ -49,7 +49,7 @@ export function CommandMenu({ open, onOpenChange, experiments }: { open: boolean
         )}
         <CommandSeparator />
         <CommandGroup heading="Actions">
-          <CommandItem onSelect={test}><Send />Send a Telegram test message</CommandItem>
+          <CommandItem onSelect={test} disabled={REPLAY}><Send />Send a Telegram test message{REPLAY && <span className="ml-auto text-xs text-muted-foreground">replay</span>}</CommandItem>
         </CommandGroup>
       </CommandList>
     </CommandDialog>

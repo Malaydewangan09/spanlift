@@ -1,0 +1,33 @@
+{
+ "decisions": [
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:42:07.105902044Z",
+   "kind": "kept_paused",
+   "by": "M via Telegram",
+   "risk": null,
+   "users_moved": 0,
+   "experiment_name": "Cache the price book"
+  },
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:23:52.279676677Z",
+   "kind": "notified",
+   "by": "spanlift",
+   "risk": null,
+   "users_moved": 0,
+   "detail": "morning brief sent to Telegram",
+   "experiment_name": "Cache the price book"
+  },
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:23:51.86879526Z",
+   "kind": "paused",
+   "by": "spanlift",
+   "risk": 0.9998708614392737,
+   "users_moved": 908,
+   "rollout_before": 100,
+   "experiment_name": "Cache the price book"
+  }
+ ]
+}

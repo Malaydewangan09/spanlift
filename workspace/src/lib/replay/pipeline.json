@@ -1,0 +1,11 @@
+{
+ "last_event_at": null,
+ "per_minute": [],
+ "sources": [],
+ "totals_last_minute": {
+  "errors": 0,
+  "exposures": 0,
+  "requests": 0
+ },
+ "window_minutes": 30
+}

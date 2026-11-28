@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
-import { api, type Experiment } from "@/lib/api";
+import { api, REPLAY, type Experiment } from "@/lib/api";
 import { useRoute, type Route } from "@/lib/route";
 import { countdown, useNow } from "@/lib/time";
 import { usePolled } from "@/lib/usePolled";
@@ -124,6 +124,12 @@ export default function App() {
     <SidebarProvider style={{ "--sidebar-width": "15rem", "--header-height": "3rem" } as CSSProperties}>
       <AppSidebar experiments={experiments} route={route} isUp={isUp} onSearch={() => setSearching(true)} />
       <SidebarInset className="min-w-0">
+        {REPLAY && (
+          <div className="border-b bg-lilac-soft px-4 py-2 text-center text-[13px] text-lilac-ink">
+            Replay of run 8, recorded on 28 Nov 2026 from a real Spanlift and Flagsmith stack. No live controller here, so actions are off.{" "}
+            <a href="https://github.com/Malaydewangan09/spanlift#quickstart" className="font-medium underline underline-offset-4">Run it yourself</a>
+          </div>
+        )}
         <Body route={route} experiments={experiments} reloadList={list.reload} />
       </SidebarInset>
       <CommandMenu open={isSearching} onOpenChange={setSearching} experiments={experiments} />

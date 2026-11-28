@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Page, Panel } from "@/components/Page";
 import { Button } from "@/components/ui/button";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { api, type Experiment, type Pipeline, type Settings } from "@/lib/api";
+import { api, REPLAY, REPLAY_NOTE, type Experiment, type Pipeline, type Settings } from "@/lib/api";
 import { count, hhmm, pct, savedName } from "@/lib/format";
 import { ago, fullTime, useNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export function ConnectionsPage({ settings, pipeline, experiments }: { settings:
 
         <Card title="Telegram" sub="Where the morning brief arrives, with buttons to decide"
           status={<Status health={settings.telegram.linked ? "ok" : settings.telegram.configured ? "down" : "idle"}>{settings.telegram.linked ? "Linked" : settings.telegram.configured ? "Waiting for /link" : "Not set up"}</Status>}
-          footer={<Button variant="outline" size="sm" disabled={!settings.telegram.linked || isSending} onClick={test}><Send />Send test message</Button>}>
+          footer={<Button variant="outline" size="sm" disabled={!settings.telegram.linked || isSending || REPLAY} title={REPLAY ? REPLAY_NOTE : undefined} onClick={test}><Send />Send test message</Button>}>
           <Row label="Bot token">{settings.telegram.configured ? "set in .env" : "missing, set TELEGRAM_BOT_TOKEN"}</Row>
           <Row label="Chat">{settings.telegram.linked ? "linked to one private chat" : "send the /link code from the controller log"}</Row>
           <Row label="Who can decide">only the linked chat</Row>

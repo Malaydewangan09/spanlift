@@ -96,7 +96,16 @@ export interface Pipeline {
 
 export class ApiError extends Error {}
 
+/** True in the GitHub Pages build: reads come from run 8's recorded data and every action is off. */
+export const REPLAY = import.meta.env.VITE_REPLAY === "1";
+export const REPLAY_NOTE = "Replay of run 8. Actions are off here, run Spanlift locally to use them.";
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  if (REPLAY) {
+    if (init?.method && init.method !== "GET") throw new ApiError(REPLAY_NOTE);
+    const { replayRead } = await import("./replay");
+    return replayRead(path) as T;
+  }
   // relative on purpose: the controller may sit behind a path prefix
   const res = await fetch(`api/${path}`, init);
   const body = await res.json().catch(() => ({}));

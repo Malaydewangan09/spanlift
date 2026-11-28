@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api, type Detail, type Verdict } from "@/lib/api";
+import { api, REPLAY, REPLAY_NOTE, type Detail, type Verdict } from "@/lib/api";
 import { count, pct, savedName, saveName } from "@/lib/format";
 import { ago, fullTime, useNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -79,10 +79,10 @@ export function DecisionCard({ detail, onDecided, showLink = false }: { detail: 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Input value={by} onChange={(ev) => setBy(ev.target.value)} maxLength={60} autoComplete="name" placeholder="Your name" aria-label="Decided by" className="h-9 w-40" />
         <div className="ml-auto flex gap-2">
-          <Button variant={isOldBetter ? "default" : "outline"} disabled={isBusy} onClick={() => decide("keep-paused")}>Keep paused</Button>
+          <Button variant={isOldBetter ? "default" : "outline"} disabled={isBusy || REPLAY} title={REPLAY ? REPLAY_NOTE : undefined} onClick={() => decide("keep-paused")}>Keep paused</Button>
           {isOldBetter ? (
             <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="outline" disabled={isBusy}>Approve anyway</Button></AlertDialogTrigger>
+              <AlertDialogTrigger asChild><Button variant="outline" disabled={isBusy || REPLAY} title={REPLAY ? REPLAY_NOTE : undefined}>Approve anyway</Button></AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Flagsmith says the old code is better</AlertDialogTitle>
@@ -95,7 +95,7 @@ export function DecisionCard({ detail, onDecided, showLink = false }: { detail: 
               </AlertDialogContent>
             </AlertDialog>
           ) : (
-            <Button disabled={isBusy} onClick={() => decide("approve")}>Approve rollout</Button>
+            <Button disabled={isBusy || REPLAY} title={REPLAY ? REPLAY_NOTE : undefined} onClick={() => decide("approve")}>Approve rollout</Button>
           )}
         </div>
       </div>

@@ -6,7 +6,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { api, type Action, type Status } from "@/lib/api";
+import { api, REPLAY, REPLAY_NOTE, type Action, type Status } from "@/lib/api";
 import { count, savedName } from "@/lib/format";
 
 // waiting is resumable in the API, but the morning panel owns that screen: one decision, not three buttons
@@ -15,6 +15,7 @@ const RESUMABLE: Status[] = ["paused", "kept_paused"];
 /** Priya's own hand on the switch: pause at once, or resume once the fix is in. */
 export function Controls({ id, status, usersOnNew, onDone }: { id: string; status: Status; usersOnNew: number; onDone: () => void }) {
   const [isBusy, setBusy] = useState(false);
+  if (REPLAY) return <span className="rounded-md border px-2.5 py-1 font-mono text-xs text-muted-foreground" title={REPLAY_NOTE}>replay</span>;
 
   const run = async (action: Action, ok: string) => {
     setBusy(true);

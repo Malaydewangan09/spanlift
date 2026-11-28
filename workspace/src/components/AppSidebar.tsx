@@ -5,7 +5,7 @@ import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader,
   SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
-import type { Experiment, Status } from "@/lib/api";
+import { REPLAY, type Experiment, type Status } from "@/lib/api";
 import { href, type Route } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
@@ -98,8 +98,8 @@ export function AppSidebar({ experiments, route, isUp, onSearch, ...props }: Pro
       </SidebarContent>
       <SidebarFooter className="border-t px-4 py-3">
         <a href={href.connections} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
-          <span className={cn("size-1.5 rounded-full bg-muted-foreground/40", isUp === true && "bg-ok", isUp === false && "bg-warn")} />
-          {isUp === false ? "Controller unreachable" : isUp ? "Connected to Flagsmith" : "Connecting"}
+          <span className={cn("size-1.5 rounded-full bg-muted-foreground/40", !REPLAY && isUp === true && "bg-ok", isUp === false && "bg-warn")} />
+          {REPLAY ? "Replay of run 8, no live controller" : isUp === false ? "Controller unreachable" : isUp ? "Connected to Flagsmith" : "Connecting"}
         </a>
       </SidebarFooter>
     </Sidebar>

@@ -1,0 +1,28 @@
+{
+ "experiments": [
+  {
+   "next_check_at": null,
+   "risk": 0.9998708614392737,
+   "users": {
+    "cache": 908,
+    "control": 980
+   },
+   "verdict": {
+    "metric": "request_latency_ms",
+    "winner": "cache",
+    "chance": 0.9990084421899891
+   },
+   "id": 1,
+   "name": "Cache the price book",
+   "feature": "price_cache",
+   "status": "kept_paused",
+   "guardrail": {
+    "metric": "request_error",
+    "threshold": 0.95,
+    "min_sample": 200
+   },
+   "started_at": "2026-11-28T17:18:37.483485Z",
+   "updated_at": "2026-11-28T17:23:51.855782Z"
+  }
+ ]
+}

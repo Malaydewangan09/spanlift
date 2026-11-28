@@ -1,0 +1,185 @@
+{
+ "arms": {
+  "cache": {
+   "n": 908,
+   "error_rate": 0.11894273127753303,
+   "error_ci": [
+    0.09947489009638351,
+    0.14162137048220821
+   ],
+   "latency_ms": 22.374923180102783
+  },
+  "control": {
+   "n": 980,
+   "error_rate": 0.027551020408163266,
+   "error_ci": [
+    0.019002638662262705,
+    0.03978893916896542
+   ],
+   "latency_ms": 30.590231537513343
+  }
+ },
+ "decisions": [
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:18:41.927784088Z",
+   "kind": "watching",
+   "by": "spanlift",
+   "risk": null,
+   "users_moved": 0
+  },
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:23:51.71244601Z",
+   "kind": "watching",
+   "by": "spanlift",
+   "risk": 0.9998708614392737,
+   "users_moved": 0,
+   "users": {
+    "cache": 908,
+    "control": 980
+   }
+  },
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:23:51.86879526Z",
+   "kind": "paused",
+   "by": "spanlift",
+   "risk": 0.9998708614392737,
+   "users_moved": 908,
+   "rollout_before": 100
+  },
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:23:52.279676677Z",
+   "kind": "notified",
+   "by": "spanlift",
+   "risk": null,
+   "users_moved": 0,
+   "detail": "morning brief sent to Telegram"
+  },
+  {
+   "experiment": 1,
+   "at": "2026-11-28T17:42:07.105902044Z",
+   "kind": "kept_paused",
+   "by": "M via Telegram",
+   "risk": null,
+   "users_moved": 0
+  }
+ ],
+ "experiment": {
+  "next_check_at": null,
+  "risk": null,
+  "users": null,
+  "verdict": null,
+  "id": 1,
+  "name": "Cache the price book",
+  "feature": "price_cache",
+  "status": "kept_paused",
+  "guardrail": {
+   "metric": "request_error",
+   "threshold": 0.95,
+   "min_sample": 200
+  },
+  "started_at": "2026-11-28T17:18:37.483485Z",
+  "updated_at": "2026-11-28T17:23:51.855782Z"
+ },
+ "flagsmith": {
+  "experiment_status": "paused",
+  "rollout_percentage": 0,
+  "url": null
+ },
+ "results_as_of": "2026-11-28T17:23:48.748577Z",
+ "risk": 0.9998708614392737,
+ "timeline": [
+  {
+   "minute": "2026-11-28T22:48:00+05:30",
+   "arm": "cache",
+   "requests": 132,
+   "errors": 0,
+   "latency_ms": 0.21521372727272728
+  },
+  {
+   "minute": "2026-11-28T22:48:00+05:30",
+   "arm": "control",
+   "requests": 148,
+   "errors": 0,
+   "latency_ms": 41.43555630405406
+  },
+  {
+   "minute": "2026-11-28T22:49:00+05:30",
+   "arm": "cache",
+   "requests": 597,
+   "errors": 59,
+   "latency_ms": 59.79303282914571
+  },
+  {
+   "minute": "2026-11-28T22:49:00+05:30",
+   "arm": "control",
+   "requests": 627,
+   "errors": 13,
+   "latency_ms": 43.40667471132378
+  },
+  {
+   "minute": "2026-11-28T22:50:00+05:30",
+   "arm": "cache",
+   "requests": 596,
+   "errors": 0,
+   "latency_ms": 0.15147047651006706
+  },
+  {
+   "minute": "2026-11-28T22:50:00+05:30",
+   "arm": "control",
+   "requests": 605,
+   "errors": 1,
+   "latency_ms": 22.082200206611578
+  },
+  {
+   "minute": "2026-11-28T22:51:00+05:30",
+   "arm": "cache",
+   "requests": 592,
+   "errors": 1,
+   "latency_ms": 0.23029953547297316
+  },
+  {
+   "minute": "2026-11-28T22:51:00+05:30",
+   "arm": "control",
+   "requests": 607,
+   "errors": 6,
+   "latency_ms": 25.01514952718287
+  },
+  {
+   "minute": "2026-11-28T22:52:00+05:30",
+   "arm": "cache",
+   "requests": 606,
+   "errors": 47,
+   "latency_ms": 45.364892953795334
+  },
+  {
+   "minute": "2026-11-28T22:52:00+05:30",
+   "arm": "control",
+   "requests": 619,
+   "errors": 5,
+   "latency_ms": 33.68416641033923
+  },
+  {
+   "minute": "2026-11-28T22:53:00+05:30",
+   "arm": "cache",
+   "requests": 511,
+   "errors": 2,
+   "latency_ms": 0.14478571624266154
+  },
+  {
+   "minute": "2026-11-28T22:53:00+05:30",
+   "arm": "control",
+   "requests": 606,
+   "errors": 4,
+   "latency_ms": 21.354919501650166
+  }
+ ],
+ "verdict": {
+  "metric": "request_latency_ms",
+  "winner": "cache",
+  "chance": 0.9990084421899891
+ }
+}

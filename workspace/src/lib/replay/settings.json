@@ -1,0 +1,20 @@
+{
+ "defaults": {
+  "metric": "request_error",
+  "min_sample": 200,
+  "poll_interval_seconds": 310,
+  "threshold": 0.95
+ },
+ "flagsmith": {
+  "connected": true,
+  "environment_name": "Production",
+  "project_name": "Price API",
+  "results_refreshed_at": "2026-11-28T17:23:48.748577Z",
+  "url": "http://localhost:8000"
+ },
+ "telegram": {
+  "configured": true,
+  "linked": true
+ },
+ "version": "0.1.0"
+}
