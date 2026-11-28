@@ -22,7 +22,7 @@ Failed requests per minute, all users, at each price publish (the moment the cac
 
 Between publishes the baseline is 3 to 11 a minute. The run's numbers are in `site/src/data/run.json`.
 
-In the filmed run, Spanlift paused at minute 5 (20.5% of cache users erroring against 4.0%), the brief reached a phone a second later, and the person tapped Keep paused a minute after that. Flagsmith stayed at rollout 0%.
+In the filmed run, the cache was 27% faster per user and Flagsmith called it the winner on latency (99.9%), yet 11.9% of its users hit an error against 2.8% on the old code. Spanlift paused it at minute 5 and moved 908 users back, the brief reached a phone a second later, and the person tapped Keep paused from Telegram. Flagsmith stayed at rollout 0%.
 
 In one test run we tapped Approve anyway against Flagsmith's verdict. Within a minute every request failed, and the service did not recover until traffic stopped. That is the outage the pause had been holding back.
 
