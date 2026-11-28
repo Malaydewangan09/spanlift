@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "deploy": "npm run build && cd dist && npx -y vercel@latest link --yes --project spanlift && npx -y vercel@latest deploy --prod --yes; rm -f dist/.env.local .env.local"
   },
   "dependencies": {
     "astro": "7.4.13"
