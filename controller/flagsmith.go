@@ -233,23 +233,27 @@ func (r Results) variantUsers() int {
 // Project returns the environment's project id, which Flagsmith's UI puts in its URLs. Read once, 0 on failure.
 func (f *Flagsmith) Project(ctx context.Context) int {
 	f.projectOnce.Do(func() {
-		var env struct {
-			Project int `json:"project"`
-		}
-		url := fmt.Sprintf("%s/api/v1/environments/%s/", f.baseURL, f.envKey)
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-		if err != nil {
-			return
-		}
-		req.Header.Set("Authorization", "Token "+f.token)
-		resp, err := f.http.Do(req)
-		if err != nil {
-			return
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode == http.StatusOK && json.NewDecoder(resp.Body).Decode(&env) == nil {
+		if env, err := f.Environment(ctx); err == nil {
 			f.projectID = env.Project
 		}
 	})
 	return f.projectID
+}
+
+// get reads a Flagsmith path outside the environment's experiments, such as the environment or project.
+func (f *Flagsmith) get(ctx context.Context, path string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.baseURL+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Token "+f.token)
+	resp, err := f.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("flagsmith GET %s: %d", path, resp.StatusCode)
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
 }

@@ -21,6 +21,7 @@ type API struct {
 	timeline        *Timeline
 	envKey          string
 	flagsmithUIBase string
+	telegram        *Telegram
 }
 
 func (a *API) routes(mux *http.ServeMux) {
@@ -33,6 +34,9 @@ func (a *API) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/experiments/{id}/guardrail", a.getGuardrail)
 	mux.HandleFunc("PUT /api/experiments/{id}/guardrail", a.putGuardrail)
 	mux.HandleFunc("GET /api/decisions", a.recentDecisions)
+	mux.HandleFunc("GET /api/settings", a.settings)
+	mux.HandleFunc("POST /api/telegram/test", a.telegramTest)
+	mux.HandleFunc("GET /api/pipeline", a.pipeline)
 }
 
 type experimentView struct {

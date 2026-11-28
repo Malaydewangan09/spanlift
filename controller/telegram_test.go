@@ -209,3 +209,24 @@ func TestBriefCarriesFlagsmithsVerdictAndApproveAnyway(t *testing.T) {
 		t.Fatalf("approve label = %v, want Approve anyway when the old code wins", label)
 	}
 }
+
+func TestTelegramTestMessageNeedsALinkedChat(t *testing.T) {
+	tg, bot, ctl := newTestTelegram(t, &fakeFlagsmith{status: statusRunning}, 0)
+	mux := http.NewServeMux()
+	api := &API{ctl: ctl, envKey: "env", telegram: tg}
+	api.routes(mux)
+
+	if rec := post(t, mux, "/api/telegram/test", `{}`); rec.Code != http.StatusConflict {
+		t.Fatalf("unlinked status %d, want 409", rec.Code)
+	}
+	if err := tg.saveChat(linkedChat); err != nil {
+		t.Fatal(err)
+	}
+	if rec := post(t, mux, "/api/telegram/test", `{}`); rec.Code != http.StatusOK {
+		t.Fatalf("linked status %d %s, want 200", rec.Code, rec.Body)
+	}
+	sent := bot.find("sendMessage")
+	if len(sent) != 1 || sent[0]["text"] != testMessage || len(ctl.decisions.For(1)) != 0 {
+		t.Fatalf("sent = %v, decisions = %v, want one test message and no decision row", sent, ctl.decisions.For(1))
+	}
+}

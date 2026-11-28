@@ -346,3 +346,12 @@ func isPublic(link string) bool {
 	ip := net.ParseIP(host)
 	return ip == nil || !(ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified())
 }
+
+// SendText sends a plain message to the linked chat.
+func (t *Telegram) SendText(ctx context.Context, text string) error {
+	chat := t.linkedChat()
+	if chat == 0 {
+		return errors.New("no chat linked")
+	}
+	return t.client.call(ctx, "sendMessage", map[string]any{"chat_id": chat, "text": text}, nil)
+}

@@ -92,6 +92,7 @@ func run() error {
 			return err
 		}
 		ctl.notifier = tg
+		api.telegram = tg
 		go tg.Run(ctx)
 	}
 	mux := http.NewServeMux()
