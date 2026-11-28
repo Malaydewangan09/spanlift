@@ -2,7 +2,19 @@
 
 **Your new code is 27% faster. It also sends four times as many users into errors. Spanlift catches it before anyone wakes up, pulls it back, and asks you in the morning.**
 
+**Live:** [landing page](https://spanlift.vercel.app) · [click-through replay of run 8](https://spanlift.vercel.app/workspace/) (real data, no install) · [77 s demo video](https://youtu.be/OQHuObASF6U) (footage from a real run, narrated with a generated voice)
+
 It runs on self-hosted [Flagsmith](https://github.com/Flagsmith/flagsmith) experiments, with OpenFeature in your service and the OpenTelemetry collector you already run. Built for Toggle Wars, November 2026.
+
+```sh
+git clone https://github.com/Malaydewangan09/spanlift && cd spanlift
+docker compose up -d postgres migrate-db flagsmith flagsmith-task-processor
+python3 scripts/seed.py
+docker compose up -d --build collector app-db price-api controller
+docker compose --profile load run --rm load
+```
+
+Then open the workspace at http://localhost:8090 and Flagsmith at http://localhost:8000. The first pause can come 5 minutes in. Details in [Run it](#run-it).
 
 ## One real night
 
@@ -50,6 +62,14 @@ docker compose --profile load run --rm load        # 12 minutes of traffic, DURA
 Open the workspace at http://localhost:8090 and Flagsmith at http://localhost:8000. The first check after enough users is 5 minutes in. To warm up before anyone is exposed, seed with `--no-start` and start the experiment from Flagsmith once traffic runs.
 
 Workspace UI: `cd workspace && npm ci && npm run build` (writes `controller/web`, which is committed, so this is only needed after changing it).
+
+## Use it with your own Flagsmith
+
+Spanlift needs a self-hosted Flagsmith with experimentation and events stored in its own Postgres. Three pieces, each usable on its own:
+
+1. **Your service.** Evaluate the flag with OpenFeature, add the OpenFeature OpenTelemetry hook, and copy `service/flags.go` (about 40 lines). It reports the variant, and `experiment.id` only for enrolled users, which the stock Flagsmith provider drops.
+2. **The collector.** Build it from `collector/builder-config.yaml` with the [OpenTelemetry Collector Builder](https://opentelemetry.io/docs/collector/custom-collector/), or use the `collector/Dockerfile`. Point `collector/config.yaml` at your Flagsmith with `FLAGSMITH_API_URL`, `FLAGSMITH_ENVIRONMENT_KEY` and `SPANLIFT_FEATURE`, and send your service's traces to it.
+3. **The controller.** Run the `controller/` image with `FLAGSMITH_URL`, `FLAGSMITH_ENVIRONMENT_KEY`, `FLAGSMITH_ADMIN_TOKEN` and `EVENTS_DATABASE_URL` (Flagsmith's Postgres, read only is enough). Add `TELEGRAM_BOT_TOKEN` for the morning brief. Guardrail metric, threshold and minimum users are per experiment, in the workspace.
 
 ## Limits
 
