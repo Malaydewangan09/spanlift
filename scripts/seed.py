@@ -8,6 +8,7 @@ import argparse
 import json
 import pathlib
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -101,6 +102,23 @@ def seed(fs: Flagsmith, should_start: bool) -> dict:
     }
 
 
+def wait_for(api: str, timeout_s: int = 180) -> None:
+    """Flagsmith takes a minute or two to migrate and boot after compose starts it."""
+    deadline = time.monotonic() + timeout_s
+    url = api.rstrip("/") + "/health/liveness/"
+    while True:
+        try:
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                if resp.status == 200:
+                    return
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            pass
+        if time.monotonic() > deadline:
+            sys.exit(f"Flagsmith did not answer at {url} within {timeout_s}s. Check `docker compose logs flagsmith`.")
+        print("waiting for Flagsmith...", flush=True)
+        time.sleep(5)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--api", default="http://localhost:8000")
@@ -112,6 +130,7 @@ def main() -> None:
     env_file = pathlib.Path(args.env_file)
     if env_file.exists():
         sys.exit(f"{env_file} already exists. Delete it and run against a fresh Flagsmith to reseed.")
+    wait_for(args.api)
     values = seed(Flagsmith(args.api), should_start=not args.no_start)
     env_file.write_text("".join(f"{k}={v}\n" for k, v in values.items()))
     env_file.chmod(0o600)

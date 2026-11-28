@@ -68,7 +68,7 @@ services:
     restart: unless-stopped
     environment:
       FLAGSMITH_API_URL: http://flagsmith:8000
-      FLAGSMITH_ENVIRONMENT_KEY: ${FLAGSMITH_ENVIRONMENT_KEY:?run scripts/seed.py first and put its key in .env}
+      FLAGSMITH_ENVIRONMENT_KEY: ${FLAGSMITH_ENVIRONMENT_KEY:-}
       SPANLIFT_FEATURE: ${SPANLIFT_FEATURE:-price_cache}
     ports:
       - 4317:4317
@@ -103,7 +103,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://postgres:password@app-db:5432/prices
-      FLAGSMITH_SERVER_KEY: ${FLAGSMITH_SERVER_KEY:?run scripts/seed.py first and put its keys in .env}
+      FLAGSMITH_SERVER_KEY: ${FLAGSMITH_SERVER_KEY:-}
       FLAGSMITH_API_URL: http://flagsmith:8000/api/v1/
       OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
       CACHE_MODE: ${CACHE_MODE:-naive}
@@ -123,8 +123,8 @@ services:
     restart: unless-stopped
     environment:
       FLAGSMITH_URL: http://flagsmith:8000
-      FLAGSMITH_ENVIRONMENT_KEY: ${FLAGSMITH_ENVIRONMENT_KEY:?run scripts/seed.py first and put its keys in .env}
-      FLAGSMITH_ADMIN_TOKEN: ${FLAGSMITH_ADMIN_TOKEN:?run scripts/seed.py first and put its keys in .env}
+      FLAGSMITH_ENVIRONMENT_KEY: ${FLAGSMITH_ENVIRONMENT_KEY:-}
+      FLAGSMITH_ADMIN_TOKEN: ${FLAGSMITH_ADMIN_TOKEN:-}
       EVENTS_DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
       POLL_INTERVAL: ${POLL_INTERVAL:-5m10s}
       TZ: ${TZ:-Asia/Kolkata}

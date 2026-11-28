@@ -41,12 +41,12 @@ Needs Docker and Python 3.
 
 ```sh
 docker compose up -d postgres migrate-db flagsmith flagsmith-task-processor
-python3 scripts/seed.py --no-start                 # creates the experiment, writes .env
+python3 scripts/seed.py                            # waits for Flagsmith, starts the experiment, writes .env
 docker compose up -d --build collector app-db price-api controller
 docker compose --profile load run --rm load        # 12 minutes of traffic, DURATION=20m for longer
 ```
 
-Start the experiment from Flagsmith's dashboard at http://localhost:8000, or run the seed without `--no-start`.
+Open the workspace at http://localhost:8090 and Flagsmith at http://localhost:8000. The first check after enough users is 5 minutes in. To warm up before anyone is exposed, seed with `--no-start` and start the experiment from Flagsmith once traffic runs.
 
 Workspace UI: `cd workspace && npm ci && npm run build` (writes `controller/web`, which is committed, so this is only needed after changing it).
 
