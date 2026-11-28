@@ -5,9 +5,9 @@ const times = Math.round(parseFloat(run.userErr.variant) / parseFloat(run.userEr
 const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 ---
 <section class="hero">
-  <p class="eyebrow">One real night · on self-hosted Flagsmith</p>
-  <h1 class="what">Your new code is <span class="lilac">{faster(run.speedup)}.</span> It also sends <span class="orange">{words[times] ?? times} times</span> as many users into errors.</h1>
-  <p class="how">Spanlift A/B tests backend code on real users with Flagsmith. It catches this before anyone wakes up, pulls the new code back, and asks you in the morning.</p>
+  <p class="eyebrow">One real run · self-hosted Flagsmith</p>
+  <h1 class="what">The new price cache was <span class="lilac">{faster(run.speedup)}.</span> <span class="orange">{(words[times] ?? String(times)).replace(/^./, (c) => c.toUpperCase())} times</span> as many of its users hit errors.</h1>
+  <p class="how">The dashboards looked fine. Spanlift saw it five minutes in, pulled the cache back from {run.usersMoved.toLocaleString("en")} users, and left the call for the morning. It A/B tests backend code on real users, with Flagsmith as the judge.</p>
   <div class="cta">
     <a class="primary" href="https://github.com/Malaydewangan09/spanlift">View on GitHub</a>
     <a class="secondary" href="#pillars">How it works</a>
