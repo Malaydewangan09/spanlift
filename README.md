@@ -54,6 +54,7 @@ Workspace UI: `cd workspace && npm ci && npm run build` (writes `controller/web`
 
 - The demo service makes the cache refill the slow path (a 28-day price book, 340 ms against 48 ms for a single lookup), so the guardrail has something to catch.
 - No logins. The workspace is for one team on a local setup, and a decision is signed with a typed name. It listens on 127.0.0.1 only.
+- The database passwords and Django secret in `compose.yaml` are local demo values. Change them before running this stack anywhere but your own machine.
 - Results refresh at most every 5 minutes in Flagsmith, so a pause takes 5 to 10 minutes after the harm starts.
 - One guardrail metric, one variant, one environment. Flagsmith's own statistics, nothing added.
 - After a pause, Flagsmith receives no events for that experiment, by design. The recovery above comes from the load generator's own request log.
