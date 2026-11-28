@@ -1,0 +1,43 @@
+---
+// runs/run6/client-minutes.csv: failed requests per minute around the "Approve anyway" tap at 21:41:34Z
+const minutes = [
+  { t: "21:38", failed: 8, total: 1200 }, { t: "21:39", failed: 200, total: 1224 }, { t: "21:40", failed: 7, total: 1200 },
+  { t: "21:41", failed: 2, total: 1201, tap: true }, { t: "21:42", failed: 468, total: 1211 }, { t: "21:43", failed: 1201, total: 1201 },
+  { t: "21:44", failed: 1198, total: 1198 }, { t: "21:45", failed: 1224, total: 1224 }, { t: "21:46", failed: 1200, total: 1200 },
+  { t: "21:47", failed: 1200, total: 1200 },
+];
+---
+<section class="override light block" id="override">
+  <div class="copy">
+    <p class="eyebrow">The other button</p>
+    <h2 class="title">We pressed it once.</h2>
+    <p class="lead">In one test run Flagsmith said the old code was better, and we tapped Approve anyway. Within a minute every request failed, and the service stayed down until the traffic stopped.</p>
+    <p class="note">That is why Spanlift pauses on its own, and never ships on its own.</p>
+  </div>
+  <figure class="bars" aria-label="Failed requests per minute before and after the approval">
+    {minutes.map((m) => (
+      <div class:list={["bar", { all: m.failed === m.total, tap: m.tap }]}>
+        <span class="fill" style={`height:${Math.max(2, (m.failed / 1224) * 100)}%`} />
+        <span class="t">{m.t}</span>
+        {m.tap && <span class="flag">approved</span>}
+      </div>
+    ))}
+    <figcaption>Failed requests per minute, from the load generator. Real run, 28 Nov.</figcaption>
+  </figure>
+</section>
+
+<style>
+.override { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 64px; align-items: center; }
+.lead { max-width: 30em; }
+.note { margin-top: 18px; font-weight: 650; }
+.bars { position: relative; height: 320px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 10px; align-items: end; padding-bottom: 46px; margin: 0; }
+.bar { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.fill { width: 100%; background: var(--line); border-radius: 4px 4px 0 0; }
+.all .fill { background: var(--orange); }
+.t { position: absolute; bottom: -28px; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.flag { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; color: var(--ink); white-space: nowrap; }
+.tap { height: 18%; }
+.tap .flag { bottom: 100%; }
+figcaption { position: absolute; bottom: 0; left: 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 900px) { .override { grid-template-columns: minmax(0, 1fr); gap: 32px; } .bars { gap: 6px; } }
+</style>

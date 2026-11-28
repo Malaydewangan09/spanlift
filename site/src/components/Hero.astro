@@ -1,7 +1,13 @@
+---
+import { faster, run } from "../data/run";
+// both from the same run: the new code's speed, and how many more of its users hit errors
+const times = Math.round(parseFloat(run.userErr.variant) / parseFloat(run.userErr.ctrl));
+const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+---
 <section class="hero">
-  <p class="eyebrow">Open source · for self-hosted Flagsmith</p>
-  <h1 class="what">A/B test backend code on <span class="lilac">real users.</span></h1>
-  <p class="how">Half your users get the new code. If it <span class="orange">hurts</span> them, Spanlift switches everyone back on its own. Shipping it to everyone waits for you.</p>
+  <p class="eyebrow">One real night · on self-hosted Flagsmith</p>
+  <h1 class="what">Your new code is <span class="lilac">{faster(run.speedup)}.</span> It also sends <span class="orange">{words[times] ?? times} times</span> as many users into errors.</h1>
+  <p class="how">Spanlift A/B tests backend code on real users with Flagsmith. It catches this before anyone wakes up, pulls the new code back, and asks you in the morning.</p>
   <div class="cta">
     <a class="primary" href="https://github.com/Malaydewangan09/spanlift">View on GitHub</a>
     <a class="secondary" href="#pillars">How it works</a>
@@ -18,7 +24,7 @@
 /* act 0: what it is, in one look, over the city */
 .hero { position: relative; min-height: 100svh; padding-top: clamp(112px, 16vh, 170px); }
 .hero .eyebrow { margin-bottom: 20px; color: var(--lilac); }
-.what { max-width: 12em; font-size: clamp(40px, 5.4vw, 78px); line-height: .98; letter-spacing: -0.035em; font-weight: 800; }
+.what { max-width: 15em; font-size: clamp(36px, 4.4vw, 66px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; }
 .how { margin-top: 20px; max-width: 32em; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; color: var(--muted); }
 .how .orange { color: var(--orange); }
 .cta { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }
