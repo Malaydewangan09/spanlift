@@ -40,7 +40,7 @@ function steps(d: Detail, now: number): Step[] {
         break;
       case "notified":
         if (x.detail?.includes("failed")) {
-          if (!lastSent || lastSent.at < x.at) out.push({ key, at: x.at, tone: "warn", title: "Could not send the morning brief.", details: [["Reason", x.detail]] });
+          if (!lastSent || Date.parse(lastSent.at) < Date.parse(x.at)) out.push({ key, at: x.at, tone: "warn", title: "Could not send the morning brief.", details: [["Reason", x.detail]] });
         } else {
           out.push({ key, at: x.at, tone: "lilac", title: <>Sent the morning brief{x.detail?.includes("Telegram") ? " to Telegram" : ""}.</>, details: [["Buttons", "Approve rollout, Keep paused"]] });
         }

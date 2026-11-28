@@ -41,11 +41,12 @@ export function TimelineChart({ timeline, decisions, pausedAt, usersMoved }: Pro
       row[p.arm === "cache" ? "cacheErr" : "controlErr"] = rate;
       byMinute.set(p.minute, row);
     }
-    return [...byMinute.values()].sort((a, b) => a.minute.localeCompare(b.minute));
+    return [...byMinute.values()].sort((a, b) => Date.parse(a.minute) - Date.parse(b.minute));
   }, [timeline, metric]);
 
   const last = rows.length - 1;
-  const pauseIndex = pausedAt ? rows.findIndex((r) => r.minute >= pausedAt.slice(0, 16)) : -1;
+  // the controller may send minutes and decision times with different offsets, so compare instants, not strings
+  const pauseIndex = pausedAt ? rows.findIndex((r) => Date.parse(r.minute) + 60_000 > Date.parse(pausedAt)) : -1;
 
   useEffect(() => {
     if (!isPlaying) return;
