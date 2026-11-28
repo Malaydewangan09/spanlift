@@ -98,11 +98,11 @@ func (v Guardrail) validate(links []MetricLink) error {
 	}
 	switch {
 	case !known:
-		return fmt.Errorf("The metric %q is not attached to this experiment.", v.Metric)
+		return userError(fmt.Sprintf("The metric %q is not attached to this experiment.", v.Metric))
 	case v.Threshold < 0.5 || v.Threshold > 0.999:
-		return errors.New("The threshold must be between 0.5 and 0.999.")
+		return userError("The threshold must be between 0.5 and 0.999.")
 	case v.MinSample < 50:
-		return errors.New("The minimum users per arm must be at least 50, Flagsmith's own floor.")
+		return userError("The minimum users per arm must be at least 50, Flagsmith's own floor.")
 	}
 	return nil
 }

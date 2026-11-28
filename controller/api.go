@@ -352,7 +352,7 @@ func signer(r *http.Request) (string, error) {
 		By string `json:"by"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
-		return "", errors.New("The body must be JSON like {\"by\": \"your name\"}.")
+		return "", userError(`The body must be JSON like {"by": "your name"}.`)
 	}
 	return cleanSigner(body.By), nil
 }
@@ -406,3 +406,8 @@ func (a *API) verdictFor(ctx context.Context, e Experiment) *Verdict {
 	v := verdict(links, results.Metrics)
 	return &v
 }
+
+// userError is a message written for the person using the workspace and shown to them as is.
+type userError string
+
+func (e userError) Error() string { return string(e) }
