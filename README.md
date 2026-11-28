@@ -1,30 +1,31 @@
 # Spanlift
 
-You ship faster code to half your users at night. If it starts hurting them, it stops itself before anyone wakes up. In the morning, you decide.
+**Your new code is 27% faster. It also sends four times as many users into errors. Spanlift catches it before anyone wakes up, pulls it back, and asks you in the morning.**
 
-Spanlift runs on self-hosted [Flagsmith](https://github.com/Flagsmith/flagsmith) experiments. Your service evaluates a flag through OpenFeature, the OpenTelemetry collector turns each request span into per-user Flagsmith events, and a small controller pauses the experiment when Flagsmith says the new code is likely worse on a guardrail metric. The morning brief arrives on Telegram with Approve and Keep paused buttons. Built for Toggle Wars, November 2026. Work in progress.
+It runs on self-hosted [Flagsmith](https://github.com/Flagsmith/flagsmith) experiments, with OpenFeature in your service and the OpenTelemetry collector you already run. Built for Toggle Wars, November 2026.
 
-## Why
+## One real night
 
-Priya runs the backend at a small shop that uses Flagsmith. She puts a new price cache behind a flag and turns it on for half the users. Her dashboards show one latency line and one error line for the whole service. The cache makes half the traffic faster, so the average looks better. The errors it causes land only on that half, a few seconds after each price update, so the error line ticks up a little and nothing on it says the cache did it. She goes to sleep thinking it worked.
+From run 8, recorded live on this stack:
 
-Flagsmith knows exactly who got the cache, but not their latency or errors. Her dashboards see latency and errors, but not who got the cache. Spanlift joins the two per user, so the damage cannot hide in an average, and acts on it while nobody is watching.
+- **22:48:** Half the users get a new price cache, started from Flagsmith.
+- **22:53:** The cache is faster, and Flagsmith calls it the winner on speed. But 11.9% of its users are hitting errors, against 2.8% on the old code. Spanlift pauses it and moves 908 users back. Nobody is paged.
+- **22:53:** A phone buzzes: *"Spanlift paused Cache the price book."* Two buttons: **Approve** or **Keep paused**.
+- **23:12:** Keep paused, from bed. Flagsmith never shipped the broken code.
 
-## What happened in real runs
+**We pressed the other button once.** In a test run we tapped *Approve anyway* against Flagsmith's verdict. Within a minute every request failed, and the service stayed down until traffic stopped.
 
-In a 20 minute run on this stack, the cache was 20% faster per user, but 24.6% of its users hit an error against 8.1% on the old code. Spanlift paused it at minute 10, when Flagsmith was over 99% sure, and moved 1,012 users back. It waits for a person to roll out.
+## Why it slips past you
 
-Failed requests per minute, all users, at each price publish (the moment the cache refills):
+Averages lie. Your dashboards see the errors but not who got the new code. Flagsmith knows who got it but not the errors. Spanlift joins the two, user by user, so damage cannot hide in an average.
+
+Another run, 20 minutes long: the cache was 20% faster per user, but 24.6% of its users hit an error against 8.1% on the old code. Spanlift paused it at minute 10 and moved 1,012 users back. Failed requests per minute at each price publish, when the cache refills:
 
 | Minute of the experiment | 1 | 4 | 7 | 10 (pause) | 13 | 16 |
 |---|---|---|---|---|---|---|
 | Failed requests | 111 | 72 | 161 | 50 | 12 | 12 |
 
-Between publishes the baseline is 3 to 11 a minute. The run's numbers are in `site/src/data/run.json`.
-
-In the filmed run, the cache was 27% faster per user and Flagsmith called it the winner on latency (99.9%), yet 11.9% of its users hit an error against 2.8% on the old code. Spanlift paused it at minute 5 and moved 908 users back, the brief reached a phone a second later, and the person tapped Keep paused from Telegram. Flagsmith stayed at rollout 0%.
-
-In one test run we tapped Approve anyway against Flagsmith's verdict. Within a minute every request failed, and the service did not recover until traffic stopped. That is the outage the pause had been holding back.
+Between publishes the baseline is 3 to 11 a minute.
 
 ## How it works
 
