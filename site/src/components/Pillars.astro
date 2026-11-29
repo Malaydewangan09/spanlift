@@ -32,10 +32,10 @@
       <h3>Guard</h3>
       <p>When Flagsmith is sure errors rose, Spanlift pauses the experiment and moves everyone back. Rolling out to everyone always waits for a person.</p>
       <div class="panel snip">
-        <p class="cap">Two calls to Flagsmith</p>
-        <pre>{`POST  /experiments/1/pause/
-PATCH /experiments/1/rollout/
-      { "rollout_percentage": 0 }`}</pre>
+        <p class="cap">Two calls to Flagsmith, in this order</p>
+        <pre>{`PATCH /experiments/1/rollout/
+      { "rollout_percentage": 0, ... }
+POST  /experiments/1/pause/`}</pre>
       </div>
     </article>
   </div>

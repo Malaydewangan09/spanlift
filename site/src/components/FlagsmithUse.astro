@@ -1,0 +1,67 @@
+---
+// Every row is a call or setting in this repo: compose.yaml, scripts/seed.py, service/, exporter/, controller/flagsmith.go.
+const stages = [
+  {
+    name: "Split",
+    note: "Who gets the new code",
+    rows: [
+      { what: "Self-hosted Flagsmith 2.295.2, Experimentation on", how: ["compose.yaml"] },
+      { what: "Multivariate feature with a variant key per arm", how: ["features/", "mv-options/"] },
+      { what: "Go SDK, local evaluation, identity flags, experiment metadata", how: ["GetIdentityFlags"] },
+      { what: "OpenFeature provider that records the variant", how: ["service/flags.go"] },
+    ],
+  },
+  {
+    name: "Measure",
+    note: "What each user felt",
+    rows: [
+      { what: "Experiment metrics: latency should decrease, errors and slow requests should not increase", how: ["experiment-metrics/"] },
+      { what: "An exposure and metric events for every traced request, per user", how: ["POST /api/v1/events/", "$flag_exposure"] },
+      { what: "Events stored in Flagsmith's own Postgres", how: ["warehouse-connections/"] },
+    ],
+  },
+  {
+    name: "Decide",
+    note: "Flagsmith's statistics, then a person",
+    rows: [
+      { what: "Results and the Bayesian chance to win, read on every check", how: ["experiments/{id}/results/", "…/refresh/"] },
+      { what: "The pause: rollout to 0%, then pause", how: ["rollout/", "pause/"] },
+      { what: "Resume, or ship once a person approves", how: ["start/", "complete/"] },
+    ],
+  },
+];
+---
+<section class="fsuse soft block" id="flagsmith">
+  <p class="eyebrow">Built on Flagsmith</p>
+  <h2 class="title">Flagsmith makes every call. Spanlift adds no statistics of its own.</h2>
+  <div class="stages">
+    {stages.map((s, i) => (
+      <div class="stage">
+        <p class="label"><span class="n">0{i + 1}</span>{s.name}</p>
+        <p class="note">{s.note}</p>
+        <ul>
+          {s.rows.map((r) => (
+            <li>
+              <span>{r.what}</span>
+              <span class="chips">{r.how.map((h) => <code>{h}</code>)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+.stages { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stage { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+.label { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
+.n { color: var(--lilac); }
+.note { margin-top: 6px; color: var(--muted); font-size: 14px; }
+ul { margin-top: 18px; list-style: none; display: grid; gap: 14px; padding: 0; }
+li { display: grid; gap: 6px; font-size: 15px; line-height: 1.45; padding-top: 14px; border-top: 1px solid var(--line); }
+li:first-child { border-top: 0; padding-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+code { font-family: var(--mono); font-size: 11.5px; padding: 3px 7px; border-radius: 5px; background: var(--surface); color: var(--ink); }
+@media (max-width: 960px) { .stages { grid-template-columns: minmax(0, 1fr); } }
+</style>
