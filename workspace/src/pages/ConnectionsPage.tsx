@@ -115,15 +115,16 @@ export function ConnectionsPage({ settings, pipeline, experiments }: { settings:
           </div>
         </Panel>
 
-        <Card title="Guardrail defaults" sub="Used for new experiments. Each experiment can change its own." status={<Status health="ok">Active</Status>}>
+        <Card title="Guardrail defaults" sub={d.source === "flagsmith" ? "From Flagsmith remote config spanlift_guardrail. Each experiment can change its own." : "Used for new experiments. Each experiment can change its own."} status={<Status health="ok">Active</Status>}>
           <Row label="Watch"><span className="font-mono text-xs">{d.metric}</span></Row>
           <Row label="Pause when Flagsmith is">{pct(d.threshold, 0)} sure errors rose</Row>
           <Row label="Wait for">{count(d.min_sample)} users per group</Row>
           <Row label="Check Flagsmith every">{Math.round(d.poll_interval_seconds / 60)} min {d.poll_interval_seconds % 60 ? `${d.poll_interval_seconds % 60} s` : ""}</Row>
         </Card>
 
-        <Card title="Rollout" sub="What Spanlift is allowed to change" status={<Status health="ok">Human approval</Status>}>
-          <Row label="Pause an experiment">on its own, rollout to 0%</Row>
+        <Card title="Rollout" sub="What Spanlift is allowed to change" status={<Status health={settings.autopause?.enabled === false ? "idle" : "ok"}>{settings.autopause?.enabled === false ? "Auto-pause off" : "Human approval"}</Status>}>
+          <Row label="Pause an experiment">{settings.autopause?.enabled === false ? "off, Spanlift only watches" : "on its own, rollout to 0%"}</Row>
+          {settings.autopause && <Row label="Auto-pause switch">{settings.autopause.source === "flagsmith" ? "Flagsmith flag spanlift_autopause" : "controller env"}</Row>}
           <Row label="Ship the new code">only after a person approves</Row>
           <Row label="Accounts">none, decisions are signed with a typed name</Row>
         </Card>

@@ -78,10 +78,14 @@ export interface Detail {
   decisions: Decision[];
 }
 
+export type ConfigSource = "flagsmith" | "env";
+
 export interface Settings {
   flagsmith: { url: string; project_name: string; environment_name: string; connected: boolean; results_refreshed_at: string | null };
   telegram: { configured: boolean; linked: boolean };
-  defaults: { metric: string; threshold: number; min_sample: number; poll_interval_seconds: number };
+  defaults: { metric: string; threshold: number; min_sample: number; poll_interval_seconds: number; source?: ConfigSource };
+  /** Missing on controllers older than the spanlift_autopause flag, such as the run 8 replay. */
+  autopause?: { enabled: boolean; source: ConfigSource };
   version: string;
 }
 

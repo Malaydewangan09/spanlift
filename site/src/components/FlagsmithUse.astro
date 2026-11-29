@@ -27,6 +27,7 @@ const stages = [
       { what: "Results and the Bayesian chance to win, read on every check", how: ["experiments/{id}/results/", "…/refresh/"] },
       { what: "The pause: rollout to 0%, then pause", how: ["rollout/", "pause/"] },
       { what: "Resume, or ship once a person approves", how: ["start/", "complete/"] },
+      { what: "Spanlift runs on Flagsmith too: its auto-pause is a flag, its guardrail defaults are remote config", how: ["GET /api/v1/flags/", "spanlift_autopause", "spanlift_guardrail"] },
     ],
   },
 ];
