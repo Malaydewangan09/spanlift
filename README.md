@@ -27,6 +27,20 @@ From run 8, recorded live on this stack:
 
 **We pressed the other button once.** In a test run we tapped *Approve anyway* against Flagsmith's verdict. Within a minute every request failed, and the service stayed down until traffic stopped.
 
+## What Spanlift uses in Flagsmith
+
+Everything runs on self-hosted Flagsmith, and Flagsmith's own statistics make every call. Spanlift adds no statistics of its own.
+
+- **Self-hosted Flagsmith 2.295.2** with Experimentation enabled (`compose.yaml`).
+- **Go SDK with local evaluation**, identity flags and experiment metadata (`InExperiment`, experiment ID) in `service/main.go` and `service/flags.go`.
+- **Multivariate feature with variant keys:** `POST /api/v1/projects/{p}/features/` and `mv-options/` (`scripts/seed.py`).
+- **Experimentation:** experiments created and started, with `experiment-metrics/` for `request_latency_ms` (mean, should decrease), `request_error` and `slow_request` (occurrence, should not increase).
+- **Events API:** `POST /api/v1/events/` with a `$flag_exposure` and metric events per user, sent by our Collector exporter (`exporter/`).
+- **Warehouse connection** to Flagsmith's own database (`flagsmith_database`), so events land in Flagsmith's Postgres and the controller reads them for the timeline.
+- **Results:** `experiments/{id}/results/` after `exposures/refresh/` and `results/refresh/`. Flagsmith's Bayesian chance to win is both the guardrail and the verdict in the morning brief.
+- **Control:** `experiments/{id}/rollout/` to 0%, `pause/`, `start/` to resume, `complete/` to ship, and `metrics/` to read what each experiment measures.
+- **OpenFeature** on top of the Flagsmith SDK. Our provider records the variant and enrolment, which the upstream Go provider drops.
+
 ## Why it slips past you
 
 Averages lie. Your dashboards see the errors but not who got the new code. Flagsmith knows who got it but not the errors. Spanlift joins the two, user by user, so damage cannot hide in an average.
