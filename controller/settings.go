@@ -51,12 +51,17 @@ func (a *API) settings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	tg := map[string]bool{"configured": a.telegram != nil, "linked": a.telegram != nil && a.telegram.linkedChat() != 0}
-	def := a.ctl.guardrails.def
+	def, defSource := a.ctl.guardrails.Default()
+	autopause, autopauseSource := true, sourceEnv
+	if a.ctl.remote != nil {
+		autopause, autopauseSource = a.ctl.remote.Autopause()
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"flagsmith": fsView,
 		"telegram":  tg,
+		"autopause": map[string]any{"enabled": autopause, "source": autopauseSource},
 		"defaults": map[string]any{"metric": def.Metric, "threshold": def.Threshold, "min_sample": def.MinSample,
-			"poll_interval_seconds": int(a.ctl.interval.Seconds())},
+			"poll_interval_seconds": int(a.ctl.interval.Seconds()), "source": defSource},
 		"version": version,
 	})
 }

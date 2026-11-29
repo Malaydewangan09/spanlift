@@ -40,6 +40,7 @@ Everything runs on self-hosted Flagsmith, and Flagsmith's own statistics make ev
 - **Results:** `experiments/{id}/results/` after `exposures/refresh/` and `results/refresh/`. Flagsmith's Bayesian chance to win is both the guardrail and the verdict in the morning brief.
 - **Control:** `experiments/{id}/rollout/` to 0%, `pause/`, `start/` to resume, `complete/` to ship, and `metrics/` to read what each experiment measures.
 - **OpenFeature** on top of the Flagsmith SDK. Our provider records the variant and enrolment, which the upstream Go provider drops.
+- **Spanlift runs on Flagsmith too.** Its auto-pause is a feature flag (`spanlift_autopause`) and its default guardrail is remote config (`spanlift_guardrail`), read with the environment key from `GET /api/v1/flags/` on every check. Turn the flag off and Spanlift still watches, but never pauses.
 
 ## Why it slips past you
 

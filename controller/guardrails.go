@@ -13,10 +13,11 @@ import (
 // Guardrails holds each experiment's guardrail, falling back to the default from the environment.
 // Changes are written to a JSON file so they survive a restart. Safe for concurrent use.
 type Guardrails struct {
-	mu   sync.Mutex
-	path string
-	def  Guardrail
-	byID map[int]Guardrail
+	mu     sync.Mutex
+	path   string
+	def    Guardrail
+	remote *Guardrail
+	byID   map[int]Guardrail
 }
 
 func OpenGuardrails(path string, def Guardrail) (*Guardrails, error) {
@@ -42,13 +43,39 @@ func OpenGuardrails(path string, def Guardrail) (*Guardrails, error) {
 	return g, nil
 }
 
+// For returns the experiment's guardrail: one set in the workspace, else Flagsmith's spanlift_guardrail,
+// else the environment default.
 func (g *Guardrails) For(experiment int) Guardrail {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if v, ok := g.byID[experiment]; ok {
 		return v
 	}
+	return g.defaultLocked()
+}
+
+func (g *Guardrails) defaultLocked() Guardrail {
+	if g.remote != nil {
+		return *g.remote
+	}
 	return g.def
+}
+
+// Default is the guardrail for experiments with none of their own, and where it came from.
+func (g *Guardrails) Default() (Guardrail, string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.remote != nil {
+		return *g.remote, sourceFlagsmith
+	}
+	return g.def, sourceEnv
+}
+
+// SetRemote sets the default from Flagsmith's remote config, or clears it with nil.
+func (g *Guardrails) SetRemote(v *Guardrail) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.remote = v
 }
 
 // Set stores a guardrail and returns the one it replaced.
@@ -57,7 +84,7 @@ func (g *Guardrails) Set(experiment int, v Guardrail) (Guardrail, error) {
 	defer g.mu.Unlock()
 	old, ok := g.byID[experiment]
 	if !ok {
-		old = g.def
+		old = g.defaultLocked()
 	}
 	next := map[string]Guardrail{}
 	for id, gr := range g.byID {
@@ -96,9 +123,17 @@ func (v Guardrail) validate(links []MetricLink) error {
 			known = true
 		}
 	}
-	switch {
-	case !known:
+	if !known {
 		return userError(fmt.Sprintf("The metric %q is not attached to this experiment.", v.Metric))
+	}
+	return v.validateShape()
+}
+
+// validateShape checks the ranges that do not depend on an experiment, as for Flagsmith's remote config.
+func (v Guardrail) validateShape() error {
+	switch {
+	case v.Metric == "":
+		return userError("The metric must be set.")
 	case v.Threshold < 0.5 || v.Threshold > 0.999:
 		return userError("The threshold must be between 0.5 and 0.999.")
 	case v.MinSample < 50:

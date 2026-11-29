@@ -73,6 +73,7 @@ func run() error {
 		decisions:  decisions,
 		guardrails: guardrails,
 		interval:   interval,
+		remote:     NewRemoteConfig(),
 	}
 
 	site, err := fs.Sub(web, "web")

@@ -15,6 +15,7 @@ import urllib.request
 FEATURE = "price_cache"
 CONTROL_VALUE = "control"
 VARIANT_KEY = "cache"
+DEFAULT_GUARDRAIL = '{"metric": "request_error", "threshold": 0.95, "min_sample": 200}'
 METRICS = [
     # (event, aggregation, direction, expected_direction)
     ("request_latency_ms", "mean", "down", "decrease"),
@@ -69,6 +70,16 @@ def seed(fs: Flagsmith, should_start: bool) -> dict:
     fs.call("PUT", f"/api/v1/projects/{project['id']}/features/{feature['id']}/mv-options/{option['id']}/", {
         "feature": feature["id"], "type": "unicode", "string_value": VARIANT_KEY,
         "default_percentage_allocation": 0, "key": VARIANT_KEY,
+    })
+
+    # Spanlift's own settings: the controller reads both with the environment key on every check.
+    fs.call("POST", f"/api/v1/projects/{project['id']}/features/", {
+        "name": "spanlift_autopause", "default_enabled": True,
+        "description": "When off, Spanlift still checks experiments but does not pause them.",
+    })
+    fs.call("POST", f"/api/v1/projects/{project['id']}/features/", {
+        "name": "spanlift_guardrail", "default_enabled": True, "initial_value": DEFAULT_GUARDRAIL,
+        "description": "Default guardrail for experiments without one set in the workspace.",
     })
 
     metric_refs = []

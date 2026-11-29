@@ -18,6 +18,7 @@ type Controller struct {
 	guardrails *Guardrails
 	interval   time.Duration
 	notifier   Notifier
+	remote     *RemoteConfig
 	act        sync.Mutex
 
 	clock     sync.Mutex
@@ -46,6 +47,9 @@ func (c *Controller) checkAll(ctx context.Context) {
 		slog.Error("list experiments", "error", err)
 		return
 	}
+	if c.remote != nil {
+		c.remote.Refresh(ctx, c.fs, c.guardrails)
+	}
 	for _, e := range exps {
 		if e.Status == statusPaused {
 			c.retryBrief(ctx, e)
@@ -72,13 +76,20 @@ func (c *Controller) check(ctx context.Context, e Experiment) error {
 		return err
 	}
 	a := assess(c.guardrails.For(e.ID), latencyMetric, links, results.Metrics)
-	if err := c.decisions.Append(Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindWatching, By: "spanlift",
-		Risk: a.Risk, Users: a.users()}); err != nil {
+	autopause := true
+	if c.remote != nil {
+		autopause, _ = c.remote.Autopause()
+	}
+	check := Decision{Experiment: e.ID, At: time.Now().UTC(), Kind: KindWatching, By: "spanlift", Risk: a.Risk, Users: a.users()}
+	if a.Breached && !autopause {
+		check.Detail = "auto-pause is off in Flagsmith (" + autopauseFeature + ")"
+	}
+	if err := c.decisions.Append(check); err != nil {
 		return err
 	}
 	slog.Info("checked experiment", "experiment", e.ID, "risk", riskText(a.Risk), "breached", a.Breached,
-		"variant_users", a.Arms[variantArm].N, "control_users", a.Arms[controlArm].N)
-	if !a.Breached {
+		"autopause", autopause, "variant_users", a.Arms[variantArm].N, "control_users", a.Arms[controlArm].N)
+	if !a.Breached || !autopause {
 		return nil
 	}
 

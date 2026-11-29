@@ -64,6 +64,7 @@ type fakeFlagsmith struct {
 	status string
 	calls  []string
 	risky  bool
+	flags  []map[string]any // what GET /api/v1/flags/ returns
 }
 
 func (f *fakeFlagsmith) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -76,6 +77,8 @@ func (f *fakeFlagsmith) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"multivariate_feature_state_values": []any{map[string]any{"multivariate_feature_option": 9, "percentage_allocation": 50}}},
 		"feature": map[string]any{"name": "price_cache", "multivariate_options": []any{map[string]any{"id": 9, "key": "cache"}}}}
 	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v1/flags/":
+		_ = json.NewEncoder(w).Encode(append([]map[string]any{}, f.flags...))
 	case r.Method == http.MethodGet && path == "experiments/":
 		_ = json.NewEncoder(w).Encode(map[string]any{"results": []any{experiment}})
 	case r.Method == http.MethodGet && path == "experiments/1/":
@@ -294,5 +297,85 @@ func TestInboxCarriesTheLatestCheckWithoutDetailCalls(t *testing.T) {
 	e := body.Experiments[0]
 	if e.Risk == nil || e.Users["cache"] != 990 || e.Users["control"] != 1010 || e.Verdict == nil || e.Verdict.Metric != "request_latency_ms" {
 		t.Fatalf("inbox row = %+v, want the latest risk, users and verdict", e)
+	}
+}
+
+func flag(name string, enabled bool, value any) map[string]any {
+	return map[string]any{"enabled": enabled, "feature": map[string]any{"name": name}, "feature_state_value": value}
+}
+
+func TestAutopauseOffInFlagsmithWatchesButDoesNotPause(t *testing.T) {
+	f := &fakeFlagsmith{status: statusRunning, risky: true, flags: []map[string]any{flag(autopauseFeature, false, nil)}}
+	ctl, _ := newTestController(t, f)
+	ctl.remote = NewRemoteConfig()
+
+	ctl.checkAll(context.Background())
+
+	if len(f.calls) != 0 {
+		t.Fatalf("calls = %q, want no pause while auto-pause is off", f.calls)
+	}
+	all := ctl.decisions.For(1)
+	if len(all) != 1 || all[0].Detail != "auto-pause is off in Flagsmith (spanlift_autopause)" {
+		t.Fatalf("decisions = %+v, want one watching row saying auto-pause is off", all)
+	}
+	if on, src := ctl.remote.Autopause(); on || src != sourceFlagsmith {
+		t.Fatalf("autopause = %v from %s, want off from flagsmith", on, src)
+	}
+}
+
+func TestGuardrailPrecedenceWorkspaceThenFlagsmithThenEnv(t *testing.T) {
+	remote := `{"metric":"request_error","threshold":0.9,"min_sample":120}`
+	f := &fakeFlagsmith{status: statusRunning, flags: []map[string]any{flag(guardrailFeature, true, remote)}}
+	ctl, _ := newTestController(t, f)
+	ctl.remote = NewRemoteConfig()
+
+	ctl.remote.Refresh(context.Background(), ctl.fs, ctl.guardrails)
+	if g, src := ctl.guardrails.Default(); g.Threshold != 0.9 || g.MinSample != 120 || src != sourceFlagsmith {
+		t.Fatalf("default = %+v from %s, want flagsmith's 0.9 and 120", g, src)
+	}
+	if _, err := ctl.guardrails.Set(1, Guardrail{Metric: "request_error", Threshold: 0.99, MinSample: 300}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ctl.guardrails.For(1); got.Threshold != 0.99 {
+		t.Fatalf("experiment 1 guardrail = %+v, want the workspace setting to win", got)
+	}
+	if got := ctl.guardrails.For(2); got.Threshold != 0.9 {
+		t.Fatalf("experiment 2 guardrail = %+v, want flagsmith's default", got)
+	}
+
+	f.mu.Lock()
+	f.flags = nil
+	f.mu.Unlock()
+	ctl.remote.Refresh(context.Background(), ctl.fs, ctl.guardrails)
+	if g, src := ctl.guardrails.Default(); g != guardrail || src != sourceEnv {
+		t.Fatalf("default after removing the feature = %+v from %s, want the env default", g, src)
+	}
+}
+
+func TestBadRemoteGuardrailFallsBackToTheEnvDefault(t *testing.T) {
+	for _, value := range []string{`{not json`, `{"metric":"request_error","threshold":2,"min_sample":200}`} {
+		f := &fakeFlagsmith{status: statusRunning, flags: []map[string]any{flag(guardrailFeature, true, value)}}
+		ctl, _ := newTestController(t, f)
+		ctl.remote = NewRemoteConfig()
+
+		ctl.remote.Refresh(context.Background(), ctl.fs, ctl.guardrails)
+
+		if g, src := ctl.guardrails.Default(); g != guardrail || src != sourceEnv {
+			t.Fatalf("value %s: default = %+v from %s, want the env default", value, g, src)
+		}
+	}
+}
+
+func TestUnreachableFlagsmithKeepsTheLastKnownSettings(t *testing.T) {
+	f := &fakeFlagsmith{status: statusRunning, flags: []map[string]any{flag(autopauseFeature, false, nil)}}
+	ctl, srv := newTestController(t, f)
+	ctl.remote = NewRemoteConfig()
+	ctl.remote.Refresh(context.Background(), ctl.fs, ctl.guardrails)
+
+	srv.Close()
+	ctl.remote.Refresh(context.Background(), ctl.fs, ctl.guardrails)
+
+	if on, _ := ctl.remote.Autopause(); on {
+		t.Fatal("autopause turned back on when Flagsmith was unreachable, want the last known value kept")
 	}
 }
